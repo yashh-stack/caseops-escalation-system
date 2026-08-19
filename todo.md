@@ -1,0 +1,55 @@
+# Project TODO
+
+- [x] Create the protected CaseOps data model for cases, evidence, claims, lanes, packets, receipts, deadlines, approvals, and safety findings.
+- [x] Implement user-scoped backend procedures and database access controls for all case records.
+- [x] Build the secure dashboard with case health, open lanes, pending deadlines, missing evidence alerts, and one recommended action.
+- [x] Build the Evidence Vault with private file upload metadata, SHA-256 manifest input, strict classification, and access restrictions.
+- [x] Build the Five-Lane Case Router for Account Safety, Criminal Investigation, Government Identity Services, Financial Remediation, and Non-Action Governance.
+- [x] Build the Claim Checker with evidence-link enforcement, claim labels, conflict flags, and serious-claim packet blocking.
+- [x] Build approval-controlled packet drafting, redaction checklist, versioned approval logging, and safety-gated export preparation.
+- [x] Build the Receipt Vault, acknowledgement register, deadline tracking, non-action evidence, and escalation enforcement workflow.
+- [x] Build a verified escalation guide covering NCRP/I4C, police/cyber cell, BNSS 173(4)/175(3), Rajasthan SSO/Sampark/RTI, CERT-In, platforms, UIDAI, EPFO, RBI/banking, and DLSA.
+- [x] Build the Safety Guard that detects sensitive data and requires an explicit deliberate override before export preparation.
+- [x] Build the unified case timeline with claim-to-exhibit mapping and contradiction flags.
+- [x] Write and run Vitest coverage for claim blocking, safety override, approval logging, and user-scoped data access.
+- [x] Verify exhibit-bundle manifests, receipt-backed non-action escalation gating, attachment-level safety checks, and timeline exhibit/conflict labels.
+- [x] Verify the desktop and mobile interfaces, correct defects, and create the final project checkpoint.
+- [x] Add protected deadline list/status access and verify the non-action gate through the reusable integrity rules.
+- [x] Research and document benchmark-informed parity boundaries against TheHive, CaseFile, OpenCTI, and FIRMS without misrepresenting features, including the ambiguity boundary for CaseFile/FIRMS.
+- [x] Add a browser-side passphrase vault using Web Crypto AES-GCM-256 and PBKDF2, with no plaintext or encryption key sent through the application API.
+- [x] Add configurable statutory SLA templates and visual countdown status for bank/RBI, EPFO, CPGRAMS, NCRP/I4C, CERT-In, local police/cyber cell, state consumer, and state cyber routes.
+- [x] Add a dossier generator with chronology, grievance IDs, receipt references, evidence SHA-256 manifest, handling caveats, and print-ready submission formatting.
+- [x] Add controlled performance measurements for case list retrieval, metadata payload size, and dossier rendering; do not claim unmeasured peak or sub-second performance.
+- [x] Add tests for client-side cryptographic derivation/encryption, SLA state calculation, dossier data integrity, and performance instrumentation.
+- [x] Run and document an accessibility verification pass for the upgraded routes, including keyboard/focus review and any discovered fixes.
+- [x] Verify the /unlock route on mobile, confirm security-gated behavior after final changes, and checkpoint the upgraded application.
+- [x] Audit build, type safety, test coverage, dependency posture, database schema, and protected data access.
+- [x] Audit evidence upload, encrypted-vault, local unlock, packet approval, Safety Guard, receipt, SLA, and dossier workflows.
+- [x] Audit desktop/mobile UI, interaction states, accessibility, navigation, content clarity, and error handling.
+- [x] Audit performance instrumentation, production deployment posture, privacy/security claims, and benchmark boundaries.
+- [x] Produce a verified, prioritized audit report with severity, evidence, remediation, and residual-risk assessment.
+- [x] Reconcile the three existing NCRP acknowledgement records, financial-fraud documents, account-security evidence, and unresolved EPFO/PF materials without assuming compromise.
+- [x] Verify the current official reporting and escalation routes for NCRP/I4C, Rajasthan Cyber Police, SBI card fraud, Rajasthan SSO, EPFO, CERT-In, and platform account security.
+- [x] Draft one fact-checked master cybercrime representation that links, but does not improperly duplicate, the three pending NCRP matters.
+- [x] Draft authority-specific escalations and evidence indexes for cyber police/I4C, SBI, Rajasthan SSO, EPFO, and priority affected platforms.
+- [x] Deliver the fastest safe filing order, documents to attach, language to avoid, and explicit approvals required before any external submission.
+- [ ] Capture same-day NCRP status screenshots/PDFs for `22705260027188`, `22711250043906`, and `32710250092768`, then update the master packet status fields before any police/I4C submission.
+- [x] Verify current official portal links, Rajasthan NCRP contacts, Jaipur Police/Cyber Crime delivery points, SBI Card escalation channel, Rajasthan Sampark/DoIT&C route, and EPFO/EPFiGMS route.
+- [x] Prepare a cybercafé-safe filing procedure covering private browsing, account/OTP handling, file transfer, printing, receipts, logout, and device cleanup.
+- [x] Prepare recipient-specific copy-paste emails and a physical-delivery coversheet for the master representation and separate SBI, SSO, and EPFO packets.
+- [x] Deliver a rapid execution sequence with mandatory live NCRP status verification, attachment lists, and no-duplicate-filing safeguards.
+- [ ] Obtain a same-day official phone confirmation of Jaipur Cyber Crime/public-reception address and office hours before physical delivery; record it on the coversheet.
+- [x] Reconcile all available digital-identity, SBI fraud, government-service, and EPFO records into an evidence-led representation for Alwar Cyber Crime / Jaipur Police supervisory routing without asserting unverified compromise.
+- [x] Verify current official remote submission and acknowledgement channels for Alwar Police, Jaipur Police Commissionerate Crime/Cyber Crime, and the appropriate ADCP-level supervisory route.
+- [x] Prepare a health-accommodation-aware remote filing sequence and annexure-indexed report for the user to review before any submission.
+- [ ] Obtain and record same-day official confirmation of the current remote submission and acknowledgement channel for Alwar Cyber Crime Police Station.
+- [ ] Obtain and record same-day official confirmation of the current Jaipur Police Commissionerate Crime/Cyber/ADCP supervisory submission channel and acknowledgement method.
+- [ ] Update the representation filing guide after the two current submission channels are confirmed.
+- [x] Review all accessible EPFO, TaskUs, Teleperformance, and Concentrix correspondence and attachments before redrafting employer communications.
+- [x] Reconcile Form 19, reported Form 10C guidance from the EPFO office visit, grievance references, and employer record dependencies without asserting unproven causation.
+- [x] Draft evidence-based, escalation-ready Teleperformance and Concentrix emails requesting legitimate employer verification, correction, and EPFO coordination.
+- [x] Revise the Teleperformance and Concentrix emails to remove attachment-enclosure language and request only approved secure identity-verification methods.
+- [x] Verify official masked PAN access options and legitimate BSNL-to-Jio port activation/support steps.
+- [ ] Deliver the revised emails with a concise document-security and SIM-activation checklist.
+- [x] Audit Yash Sharma’s public GitHub repositories and classify AI projects by verified deployment maturity.
+- [x] Deliver an evidence-based count of AI projects and publicly deployed/production-accessible projects without inflating portfolio claims.
