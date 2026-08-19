@@ -1,1 +1,0 @@
-ALTER TABLE `cases` ADD CONSTRAINT `cases_user_idx` UNIQUE(`userId`);

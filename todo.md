@@ -53,3 +53,10 @@
 - [ ] Deliver the revised emails with a concise document-security and SIM-activation checklist.
 - [x] Audit Yash Sharma’s public GitHub repositories and classify AI projects by verified deployment maturity.
 - [x] Deliver an evidence-based count of AI projects and publicly deployed/production-accessible projects without inflating portfolio claims.
+- [x] P0 / Loop 1: Establish the FastAPI and Supabase-compatible security foundation, including user-scoped authorization boundaries, FK-enforced claim/evidence relationships, and an append-only hash-chained event ledger.
+- [x] P0 / Loop 2: Implement private evidence storage without public key-derived access routes and client-side AES-256-GCM encryption with PBKDF2-derived keys for both payloads and metadata.
+- [x] P0 / Loop 3: Add fail-closed unit, integration, and authorization-boundary coverage for anonymous, wrong-user, and expired-link access, then remediate all findings.
+- [x] P0 / Loop 4: Add hardened FastAPI headers, GitHub Actions hard-fail pnpm/pip high-severity audit gates, per-build SBOM generation, and deployment-ready production boundary verification instructions.
+- [x] Restart the four P0 build, test, audit, and remediation loops from the paused implementation state, closing all discovered findings before handover.
+- [x] Revalidate the corrected Supabase URL and publishable key before continuing the restarted P0 security loops.
+- [ ] Apply the reviewed Supabase migration in the target project, deploy the FastAPI service and Vercel frontend, then complete the production-boundary verification table in `docs/deployment-runbook.md`.

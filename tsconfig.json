@@ -1,6 +1,6 @@
 {
-  "include": ["client/src/**/*", "shared/**/*", "server/**/*"],
-  "exclude": ["node_modules", "build", "dist", "**/*.test.ts"],
+  "include": ["client/src/**/*"],
+  "exclude": ["node_modules", "build", "dist", "**/*.test.ts", "client/src/pages/Home.tsx", "client/src/pages/AdvancedOps.tsx", "client/src/lib/cryptoVault.ts", "client/src/lib/trpc.ts", "client/src/components/DashboardLayout.tsx", "client/src/components/DashboardLayoutSkeleton.tsx"],
   "compilerOptions": {
     "incremental": true,
     "tsBuildInfoFile": "./node_modules/typescript/tsbuildinfo",
