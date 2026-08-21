@@ -33,6 +33,14 @@ export default function P0Workspace() {
   const [passphrase, setPassphrase] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [cooldownUntil, setCooldownUntil] = useState(0);
+  const [now, setNow] = useState(Date.now());
+  const cooldownSeconds = Math.max(0, Math.ceil((cooldownUntil - now) / 1000));
+  useEffect(() => {
+    if (cooldownSeconds === 0) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1_000);
+    return () => window.clearInterval(timer);
+  }, [cooldownSeconds]);
   async function refresh(activeCase = caseRecord) {
     if (!session) return;
     const api = apiFor(session.access_token);
@@ -62,13 +70,25 @@ export default function P0Workspace() {
             setBusy(true);
             try {
               await sendMagicLink(email);
-              setMessage("Secure sign-in link sent. Open it in this browser.");
-            } catch (error) {
+              setCooldownUntil(Date.now() + 60_000);
+              setNow(Date.now());
               setMessage(
+                "Secure sign-in link sent. Open it in this browser; wait 60 seconds before requesting another link."
+              );
+            } catch (error) {
+              const detail =
                 error instanceof Error
                   ? error.message
-                  : "Sign-in request failed."
-              );
+                  : "Sign-in request failed.";
+              if (detail.includes("over_email_send_rate_limit")) {
+                setCooldownUntil(Date.now() + 60_000);
+                setNow(Date.now());
+                setMessage(
+                  "Supabase rate-limited this email. Wait 60 seconds, then request one new link. If the opened link is blocked, allow this app URL in Supabase Auth → URL Configuration."
+                );
+              } else {
+                setMessage(detail);
+              }
             } finally {
               setBusy(false);
             }
@@ -96,9 +116,13 @@ export default function P0Workspace() {
           </label>
           <button
             className="mt-4 w-full rounded-lg bg-emerald-800 px-4 py-2 font-medium text-white disabled:opacity-50"
-            disabled={busy}
+            disabled={busy || cooldownSeconds > 0}
           >
-            {busy ? "Sending…" : "Send secure sign-in link"}
+            {busy
+              ? "Sending…"
+              : cooldownSeconds > 0
+                ? `Retry in ${cooldownSeconds}s`
+                : "Send secure sign-in link"}
           </button>
           {message && (
             <p className="mt-3 text-sm text-slate-700" role="status">

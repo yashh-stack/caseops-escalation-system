@@ -60,3 +60,8 @@
 - [x] Restart the four P0 build, test, audit, and remediation loops from the paused implementation state, closing all discovered findings before handover.
 - [x] Revalidate the corrected Supabase URL and publishable key before continuing the restarted P0 security loops.
 - [ ] Apply the reviewed Supabase migration in the target project, deploy the FastAPI service and Vercel frontend, then complete the production-boundary verification table in `docs/deployment-runbook.md`.
+- [ ] Diagnose and resolve the Supabase magic-link access-blocked failure, including allowed redirect URLs and browser Auth settings.
+- [x] Align the frontend build output with the managed publication artifact path so a static deployment can complete.
+- [x] Validate and correct the supplied Manus API v2 task-runner code, including authentication, create, polling, error, and waiting-state handling.
+- [x] Conduct an expert review and test of the current CaseOps build across architecture, security, authentication, storage, data, CI, deployment, and UX.
+- [x] Produce a phase-by-phase CaseOps roadmap with explicit expert review, test, audit, fix, and acceptance gates after every phase.
