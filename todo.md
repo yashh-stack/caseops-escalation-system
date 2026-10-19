@@ -74,4 +74,6 @@
 - [ ] Deploy the FastAPI service and configure only server-side secrets plus the exact frontend CORS origin.
 - [ ] Configure and deploy the Vercel frontend with browser-safe Supabase variables and the FastAPI base URL; never expose service-role/database credentials.
 - [ ] Execute the production fail-closed verification matrix and record evidence in the deployment runbook.
-- [ ] Push the validated codebase to the selected GitHub repositories and report exact commit/remote status.
+- [x] Push the validated codebase to the selected GitHub repositories and report exact commit/remote status.
+
+Execution note: Supabase database deployment is complete for project `bwaudrwzixcbivxtmgrh` (migrations `caseops_p0_foundation` and `caseops_finalize_evidence_fix`). FastAPI hosting and Vercel production publication remain separate provider actions; no Railway/Vercel connector or `VITE_API_BASE_URL` production endpoint was available in this session, so those gates are intentionally not marked complete. Real two-user Supabase Auth/RLS proof also remains a required acceptance gate.
