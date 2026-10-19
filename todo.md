@@ -65,3 +65,13 @@
 - [x] Validate and correct the supplied Manus API v2 task-runner code, including authentication, create, polling, error, and waiting-state handling.
 - [x] Conduct an expert review and test of the current CaseOps build across architecture, security, authentication, storage, data, CI, deployment, and UX.
 - [x] Produce a phase-by-phase CaseOps roadmap with explicit expert review, test, audit, fix, and acceptance gates after every phase.
+
+## Connected deployment execution — 2026-10-20
+
+- [x] Identify the connected Supabase project and verify project status, URL, migrations, tables, RLS advisories, and private storage posture.
+- [x] Apply `supabase/migrations/001_caseops_p0.sql` only if migration history proves it is not already applied; do not duplicate or overwrite production data.
+- [x] Run the local build, TypeScript checks, frontend tests, backend security tests, dependency audits, and SBOM generation; fix every failure before deployment.
+- [ ] Deploy the FastAPI service and configure only server-side secrets plus the exact frontend CORS origin.
+- [ ] Configure and deploy the Vercel frontend with browser-safe Supabase variables and the FastAPI base URL; never expose service-role/database credentials.
+- [ ] Execute the production fail-closed verification matrix and record evidence in the deployment runbook.
+- [ ] Push the validated codebase to the selected GitHub repositories and report exact commit/remote status.

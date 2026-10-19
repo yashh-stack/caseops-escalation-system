@@ -89,9 +89,8 @@ def create_app(settings: Settings | None = None, repository_factory: Callable[[S
 
     @app.post("/v1/cases", response_model=CaseResponse, status_code=status.HTTP_201_CREATED)
     async def create_case(payload: CreateCaseRequest, repository: SupabaseRepository = Depends(repository_for)):
-        case = await repository.create_case(payload.title)
-        await repository.append_event(UUID(case["id"]), "case.created", None, _hash_text(payload.title))
-        return case
+        # The database trigger is the sole authoritative writer for case.created.
+        return await repository.create_case(payload.title)
 
     @app.get("/v1/cases/{case_id}/evidence", response_model=list[EvidenceResponse])
     async def list_evidence(case_id: UUID, repository: SupabaseRepository = Depends(repository_for)):
@@ -109,7 +108,6 @@ def create_app(settings: Settings | None = None, repository_factory: Callable[[S
         storage_path = f"{principal.user_id}/{payload.case_id}/{evidence_id}.bin"
         evidence = await repository.create_evidence_staging({"id": str(evidence_id), "case_id": str(payload.case_id), "status": "staging", "encryption_version": payload.encryption_version, "metadata_ciphertext_base64": payload.metadata_ciphertext_base64, "metadata_iv_base64": payload.metadata_iv_base64, "payload_iv_base64": payload.payload_iv_base64, "salt_base64": payload.salt_base64, "kdf_iterations": payload.kdf_iterations, "ciphertext_sha256": payload.ciphertext_sha256, "ciphertext_bytes": payload.ciphertext_bytes, "storage_path": storage_path})
         ticket = await repository.create_storage_upload_ticket(storage_path)
-        await repository.append_event(payload.case_id, "evidence.upload_staged", None, payload.ciphertext_sha256)
         raw_url = ticket.get("url")
         if not isinstance(raw_url, str):
             raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Private upload ticket unavailable")

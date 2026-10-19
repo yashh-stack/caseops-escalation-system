@@ -146,6 +146,7 @@ declare
   v_previous_hash text;
   v_event_hash text;
 begin
+  perform 1 from public.cases where id = new.case_id for update;
   select owner_id into v_actor_id from public.cases where id = new.case_id;
   select event_hash into v_previous_hash from public.case_events where case_id = new.case_id order by occurred_at desc, id desc limit 1;
   v_event_hash := encode(digest(concat_ws('|', coalesce(v_previous_hash, ''), v_actor_id::text, 'evidence.upload_staged', '', new.ciphertext_sha256, to_char(v_occurred_at, 'YYYY-MM-DD"T"HH24:MI:SS.USOF')), 'sha256'), 'hex');
