@@ -59,7 +59,7 @@
 - [x] P0 / Loop 4: Add hardened FastAPI headers, GitHub Actions hard-fail pnpm/pip high-severity audit gates, per-build SBOM generation, and deployment-ready production boundary verification instructions.
 - [x] Restart the four P0 build, test, audit, and remediation loops from the paused implementation state, closing all discovered findings before handover.
 - [x] Revalidate the corrected Supabase URL and publishable key before continuing the restarted P0 security loops.
-- [ ] Apply the reviewed Supabase migration in the target project, deploy the FastAPI service and Vercel frontend, then complete the production-boundary verification table in `docs/deployment-runbook.md`.
+- [ ] Apply the reviewed Supabase migration in the target project, deploy the FastAPI service and frontend, then complete the production-boundary verification table in `docs/deployment-runbook.md`.
 - [ ] Diagnose and resolve the Supabase magic-link access-blocked failure, including allowed redirect URLs and browser Auth settings.
 - [x] Align the frontend build output with the managed publication artifact path so a static deployment can complete.
 - [x] Validate and correct the supplied Manus API v2 task-runner code, including authentication, create, polling, error, and waiting-state handling.
@@ -72,8 +72,9 @@
 - [x] Apply `supabase/migrations/001_caseops_p0.sql` only if migration history proves it is not already applied; do not duplicate or overwrite production data.
 - [x] Run the local build, TypeScript checks, frontend tests, backend security tests, dependency audits, and SBOM generation; fix every failure before deployment.
 - [ ] Deploy the FastAPI service and configure only server-side secrets plus the exact frontend CORS origin.
-- [ ] Configure and deploy the Vercel frontend with browser-safe Supabase variables and the FastAPI base URL; never expose service-role/database credentials.
+- [x] Deploy the managed frontend with browser-safe Supabase variables; live root and deep-route checks pass at `caseopsescal-mgyhxzau.manus.space`. `VITE_API_BASE_URL` remains unset because no FastAPI production host exists; no server credential was exposed.
+- [ ] Configure the frontend with the FastAPI base URL after the API host is deployed.
 - [ ] Execute the production fail-closed verification matrix and record evidence in the deployment runbook.
 - [x] Push the validated codebase to the selected GitHub repositories and report exact commit/remote status.
 
-Execution note: Supabase database deployment is complete for project `bwaudrwzixcbivxtmgrh` (migrations `caseops_p0_foundation` and `caseops_finalize_evidence_fix`). FastAPI hosting and Vercel production publication remain separate provider actions; no Railway/Vercel connector or `VITE_API_BASE_URL` production endpoint was available in this session, so those gates are intentionally not marked complete. Real two-user Supabase Auth/RLS proof also remains a required acceptance gate.
+Execution note: Supabase database deployment is complete for project `bwaudrwzixcbivxtmgrh` (migrations `caseops_p0_foundation` and `caseops_finalize_evidence_fix`). Managed frontend publication is live and verified. FastAPI hosting, frontend API binding, GitHub push of commit `f900d53` (connector re-auth required), and real two-user Supabase Auth/RLS proof remain open acceptance gates.
