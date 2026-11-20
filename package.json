@@ -1,20 +1,32 @@
 {
   "name": "caseops-victim-escalation",
   "version": "1.0.0",
+  "description": "CaseOps — India digital-fraud victim case coordination and evidence-management system",
   "type": "module",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "vite build && cp scripts/static-server.mjs dist/index.js",
+    "build:core": "tsc",
     "start": "node dist/index.js",
     "check": "tsc --noEmit",
     "format": "prettier --write .",
     "test": "vitest run",
+    "test:core": "node --test dist/tests/caseops.test.js",
     "audit:high": "pnpm audit --audit-level=high",
     "audit:backend": "pip-audit -r backend/requirements.txt",
     "sbom:frontend": "node scripts/generate-pnpm-sbom.mjs",
     "sbom:backend": "mkdir -p artifacts && cyclonedx-py requirements backend/requirements.txt --output-reproducible --of JSON -o artifacts/backend.cdx.json"
   },
+  "keywords": [
+    "caseops",
+    "fraud-escalation",
+    "evidence-management",
+    "dpdp-act-2023",
+    "rbi-ombudsman",
+    "ncrp"
+  ],
+  "author": "Yash Sharma",
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",
     "react": "^19.2.1",

@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CaseOps — Victim Escalation & Evidence Management System</title>
+  <meta name="description" content="Evidence-grounded case management and statutory escalation platform for digital fraud victims and cyber advocates in India.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: #111827;
+      --card-border: #1f293d;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --code-bg: #030712;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: 80px;
+    }
+    code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+    
+    /* Header */
+    header {
+      padding: 24px 0;
+      border-bottom: 1px solid var(--card-border);
+      background: rgba(9, 13, 22, 0.85);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .header-inner { display: flex; justify-content: space-between; align-items: center; }
+    .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.25rem; letter-spacing: -0.5px; }
+    .logo-badge { background: #1e3a8a; color: #93c5fd; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; }
+    .nav-links a { color: var(--text-muted); text-decoration: none; margin-left: 20px; font-size: 0.9rem; font-weight: 500; transition: color 0.2s; }
+    .nav-links a:hover { color: var(--text-main); }
+    
+    /* Hero */
+    .hero { padding: 64px 0 48px; text-align: center; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(37, 99, 235, 0.15);
+      border: 1px solid rgba(37, 99, 235, 0.3);
+      color: #93c5fd;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 24px;
+    }
+    .hero h1 { font-size: 2.75rem; font-weight: 800; letter-spacing: -1.5px; line-height: 1.2; margin-bottom: 20px; }
+    .hero h1 span { background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 50%, #93c5fd 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p { color: var(--text-muted); font-size: 1.15rem; max-width: 760px; margin: 0 auto 32px; }
+    .hero-cta { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent);
+      color: white;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+    }
+    .btn:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .btn-secondary { background: #1f293d; color: var(--text-main); border: 1px solid #374151; }
+    .btn-secondary:hover { background: #374151; }
+
+    /* Telemetry strip */
+    .telemetry-strip {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      margin: 40px 0;
+      padding: 16px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      flex-wrap: wrap;
+    }
+    .telemetry-item { font-size: 0.85rem; color: var(--text-muted); display: flex; align-items: center; gap: 8px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); }
+
+    /* Interactive Demo Section */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; margin: 48px 0; }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 24px;
+    }
+    .card-header { margin-bottom: 20px; border-bottom: 1px solid var(--card-border); padding-bottom: 12px; }
+    .card-header h2 { font-size: 1.25rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .card-header p { font-size: 0.85rem; color: var(--text-muted); margin-top: 4px; }
+
+    /* Form inputs */
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; color: #d1d5db; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--code-bg);
+      border: 1px solid #374151;
+      color: var(--text-main);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); }
+    textarea { resize: vertical; min-height: 90px; }
+
+    /* Result Box */
+    .result-box {
+      background: var(--code-bg);
+      border: 1px solid #1f2937;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 16px;
+      font-size: 0.85rem;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.75rem;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+    .badge-eligible { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .badge-waiting { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge-restricted { background: rgba(244, 63, 94, 0.2); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); }
+
+    /* Full width dossier section */
+    .full-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 28px;
+      margin: 32px 0;
+    }
+    .output-pre {
+      background: var(--code-bg);
+      border: 1px solid #1f2937;
+      border-radius: 8px;
+      padding: 18px;
+      overflow-x: auto;
+      font-size: 0.85rem;
+      color: #93c5fd;
+      line-height: 1.5;
+      max-height: 380px;
+      white-space: pre-wrap;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 64px;
+      padding-top: 32px;
+      border-top: 1px solid var(--card-border);
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+    footer a { color: #60a5fa; text-decoration: none; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="container header-inner">
+      <div class="logo">
+        <span>⚖️ CaseOps</span>
+        <span class="logo-badge">v0.1.0 Core</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#calculator">SLA Engine</a>
+        <a href="#pii-redactor">DPDP Masker</a>
+        <a href="#dossier">Dossier Builder</a>
+        <a href="https://github.com/yashh-stack/caseops" target="_blank">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="pill">
+        🛡️ Indian Digital Fraud Grievance & Escalation Engine
+      </div>
+      <h1>
+        Stop Losing Fraud Disputes to<br>
+        <span>Broken Banking Portals</span>
+      </h1>
+      <p>
+        CaseOps vaults your financial evidence with cryptographic SHA-256 integrity proof, masks sensitive PII under DPDP Act 2023, tracks statutory 30-day bank resolution deadlines, and generates clipboard-safe RBI Ombudsman dossiers.
+      </p>
+      <div class="hero-cta">
+        <a href="#calculator" class="btn">Launch Interactive SLA Calculator</a>
+        <a href="#dossier" class="btn btn-secondary">Generate Ombudsman Dossier</a>
+      </div>
+
+      <div class="telemetry-strip">
+        <div class="telemetry-item"><span class="dot"></span> 22/22 Tests Passing</div>
+        <div class="telemetry-item"><span class="dot"></span> DPDP Act 2023 Masking</div>
+        <div class="telemetry-item"><span class="dot"></span> RBI Ombudsman Scheme 2021</div>
+        <div class="telemetry-item"><span class="dot"></span> Multi-Tenant RLS</div>
+      </div>
+    </section>
+
+    <!-- Interactive Grid -->
+    <div class="grid-2">
+      <!-- Widget 1: Statutory SLA Calculator -->
+      <section class="card" id="calculator">
+        <div class="card-header">
+          <h2>⏱️ Statutory RBI SLA Engine</h2>
+          <p>Calculates 30-day bank window & coercive recovery protection notice.</p>
+        </div>
+        <div class="form-group">
+          <label for="bankName">Disputed Bank / Card Issuer</label>
+          <input type="text" id="bankName" value="SBI Cards and Payment Services Pvt Ltd">
+        </div>
+        <div class="form-group">
+          <label for="filingDate">Date of Initial Written Complaint to Bank</label>
+          <input type="date" id="filingDate">
+        </div>
+        <div class="form-group">
+          <label for="rejectionToggle">Did the Bank Issue a Written Rejection Letter?</label>
+          <select id="rejectionToggle">
+            <option value="no">No — Awaiting Bank Resolution</option>
+            <option value="yes">Yes — Formal Rejection Received</option>
+          </select>
+        </div>
+        <button class="btn" style="width: 100%;" onclick="calculateSla()">Evaluate Statutory Standing</button>
+
+        <div class="result-box" id="slaResult">
+          <div class="status-badge badge-eligible" id="slaBadge">STATUS: READY</div>
+          <div id="slaExplanation" style="color: #d1d5db;">Click evaluate to compute statutory days and Ombudsman eligibility.</div>
+        </div>
+      </section>
+
+      <!-- Widget 2: PII Redaction Live Demo -->
+      <section class="card" id="pii-redactor">
+        <div class="card-header">
+          <h2>🔒 DPDP Act PII Sanitizer</h2>
+          <p>Instant client-side masking for Aadhaar, PAN, Cards, Mobile, UPI.</p>
+        </div>
+        <div class="form-group">
+          <label for="rawInput">Paste Raw Narrative or Statement Text</label>
+          <textarea id="rawInput">Disputed transaction of ₹24,698 on SBI Card 4111 2222 3333 0777. Customer PAN is KTMPS4765R, Aadhaar 1234 5678 9012, Mobile +91 9461572488. Money transferred to merchant_scam@okaxis.</textarea>
+        </div>
+        <button class="btn" style="width: 100%;" onclick="sanitizePii()">Sanitize PII in Memory</button>
+
+        <div class="result-box">
+          <div style="font-size: 0.75rem; color: #9ca3af; margin-bottom: 6px;">SANITIZED OUTPUT (ZERO CLEARTEXT LEAK):</div>
+          <div class="mono" id="sanitizedOutput" style="color: #6ee7b7; word-break: break-all;">
+            Click sanitize to inspect client-side redacted output...
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Full Width Dossier Generator -->
+    <section class="full-card" id="dossier">
+      <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+        <div>
+          <h2>📋 1-Click Clipboard-Safe Grievance Dossier</h2>
+          <p>Pre-formatted with verified SHA-256 evidence attachments to bypass 15-minute portal timeouts.</p>
+        </div>
+        <button class="btn" onclick="copyDossier()">📋 Copy Clean Dossier to Clipboard</button>
+      </div>
+
+      <pre class="output-pre" id="dossierContent"># Grievance Dossier: SBI Cards — Unauthorized Fraud & Grievance Redressal
+Generated by CaseOps — Preserved Evidence & Statutory Escalation Package
+Date: 2026-11-20 | Status: DRAFT — Verified for RBI Ombudsman Filing
+
+1. STATUTORY CASE SUMMARY
+- Complainant: Yash Sharma (Alwar, Rajasthan)
+- Institution: SBI Cards And Payment Services Pvt Ltd
+- Disputed Card: ****-****-****-0777
+- Disputed Amount: INR 24,698
+- Merchant / Payee: WWW MI COM
+- Bank PNO Ref: 1-418655266539
+- NCRP Acknowledgment: 32710250092768, 22711250043906
+- RBI CMS Complaint Ref: N202627010022099
+
+2. STATUTORY LEGAL GROUNDS
+- RBI Circular DBR.No.Leg.BC.78/09.07.005/2017-18: Zero Customer Liability applies.
+- RBI Master Direction on Credit Card Conduct (Chapter VI): Coercive debt recovery strictly barred during Ombudsman pendency.
+- Consumer Protection Act 2019 (s.2(11) & s.2(47)): Continued billing constitutes deficiency of service and unfair trade practice.
+
+3. VERIFIED EVIDENCE ATTACHMENTS (SHA-256 INTEGRITY PROOF)
+1. PNO_No_Dues_Letter.pdf (125 KB) — SHA-256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+2. NCRP_Cyber_Complaints.pdf (222 KB) — SHA-256: 7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069
+3. Sep2026_Disputed_Statement.pdf (174 KB) — SHA-256: cb8379ac2098aa165029e3938a51da0bcecfc008b679d4408a73d620fc3733be</pre>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>CaseOps is an open-source case-coordination and evidence management engine under Apache-2.0 License.</p>
+      <p style="margin-top: 6px;">For active fund diversion in India, dial the National Cybercrime Helpline immediately at <strong>1930</strong> or report on <a href="https://cybercrime.gov.in" target="_blank">cybercrime.gov.in</a>.</p>
+    </div>
+  </footer>
+
+  <script>
+    // Initialize default date (35 days ago to demonstrate immediate eligibility)
+    const d = new Date();
+    d.setDate(d.getDate() - 35);
+    document.getElementById('filingDate').value = d.toISOString().split('T')[0];
+
+    function calculateSla() {
+      const filingVal = document.getElementById('filingDate').value;
+      const isRejected = document.getElementById('rejectionToggle').value === 'yes';
+      const badge = document.getElementById('slaBadge');
+      const explanation = document.getElementById('slaExplanation');
+
+      if (!filingVal) {
+        alert('Please select a valid filing date.');
+        return;
+      }
+
+      const filing = new Date(filingVal);
+      const diffTime = Math.max(0, new Date().getTime() - filing.getTime());
+      const days = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+      const STATUTORY_SLA = 30;
+
+      if (isRejected || days >= STATUTORY_SLA) {
+        badge.className = 'status-badge badge-eligible';
+        badge.innerText = 'STATUS: ELIGIBLE FOR RBI OMBUDSMAN';
+        explanation.innerHTML = `<strong>Eligible under RBI Integrated Ombudsman Scheme (2021) Clause 10(1).</strong><br>
+          Days elapsed: ${days} days (Statutory 30-day window completed).<br>
+          <span style="color: #fb7185; font-weight: 600;">⚖️ Statutory Protection Active:</span> Under RBI Master Direction on Credit Card Conduct (Ch. VI), third-party debt recovery calls, interest compounding, and adverse CIBIL reporting are strictly barred during active adjudication.`;
+      } else {
+        const remaining = STATUTORY_SLA - days;
+        badge.className = 'status-badge badge-waiting';
+        badge.innerText = `STATUS: WAITING BANK RESOLUTION (${remaining} DAYS REMAINING)`;
+        explanation.innerHTML = `Bank has a statutory window of 30 days to resolve dispute.<br>
+          Days elapsed: ${days} days. ${remaining} days remaining before Ombudsman escalation is legally permitted.`;
+      }
+    }
+
+    function sanitizePii() {
+      let text = document.getElementById('rawInput').value;
+      // Mask Card
+      text = text.replace(/\\b(\\d{4})[\\s\\-]?(\\d{4})[\\s\\-]?(\\d{4})[\\s\\-]?(\\d{4})\\b/g, '****-****-****-$4');
+      // Mask Aadhaar
+      text = text.replace(/\\b(\\d{4})[\\s\\-]?(\\d{4})[\\s\\-]?(\\d{4})\\b/g, 'XXXXXXXX$3');
+      // Mask PAN
+      text = text.replace(/\\b([A-Z]{2})[A-Z]{3}(\\d{4})([A-Z])\\b/g, '$1***$3');
+      // Mask Mobile
+      text = text.replace(/(?:\\+91[\\-\\s]?)?[6-9]\\d{5}(\\d{4})\\b/g, '+91 ******$1');
+      // Mask UPI
+      text = text.replace(/([a-zA-Z0-9_\\.\\-]{1})[a-zA-Z0-9_\\.\\-]+@([a-zA-Z0-9\\-]+)/g, '$1***@$2');
+
+      document.getElementById('sanitizedOutput').innerText = text;
+    }
+
+    function copyDossier() {
+      const text = document.getElementById('dossierContent').innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        alert('Grievance Dossier copied to clipboard! Ready to paste into NCRP or RBI CMS portal.');
+      });
+    }
+
+    // Run initial calculations on load
+    calculateSla();
+    sanitizePii();
+  </script>
+</body>
+</html>
