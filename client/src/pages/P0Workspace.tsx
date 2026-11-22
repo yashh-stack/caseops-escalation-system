@@ -1,6 +1,7 @@
 import {
   apiFor,
   assertTicketIsFresh,
+  downloadCiphertext,
   type EvidenceRecord,
   type LedgerEvent,
   uploadCiphertext,
@@ -20,10 +21,18 @@ type CaseState = {
 } | null;
 
 export default function P0Workspace() {
-  const { configured, loading, session, user, sendMagicLink, signOut } =
-    useSupabaseAuth();
+  const {
+    configured,
+    loading,
+    session,
+    user,
+    isDemo,
+    sendMagicLink,
+    signOut,
+    signInDemo,
+  } = useSupabaseAuth();
   const [email, setEmail] = useState("");
-  const [caseTitle, setCaseTitle] = useState("My protected case");
+  const [caseTitle, setCaseTitle] = useState("Protected Case 01");
   const [caseRecord, setCaseRecord] = useState<CaseState>(null);
   const [evidence, setEvidence] = useState<EvidenceRecord[]>([]);
   const [events, setEvents] = useState<LedgerEvent[]>([]);
@@ -36,11 +45,13 @@ export default function P0Workspace() {
   const [cooldownUntil, setCooldownUntil] = useState(0);
   const [now, setNow] = useState(Date.now());
   const cooldownSeconds = Math.max(0, Math.ceil((cooldownUntil - now) / 1000));
+
   useEffect(() => {
     if (cooldownSeconds === 0) return;
     const timer = window.setInterval(() => setNow(Date.now()), 1_000);
     return () => window.clearInterval(timer);
   }, [cooldownSeconds]);
+
   async function refresh(activeCase = caseRecord) {
     if (!session) return;
     const api = apiFor(session.access_token);
@@ -55,12 +66,18 @@ export default function P0Workspace() {
       setEvents(nextEvents);
     }
   }
+
   useEffect(() => {
     if (session) void refresh(null).catch(error => setMessage(error.message));
   }, [session]);
-  if (!configured) return <SetupCard />;
+
+  if (!configured && !session) {
+    return <SetupCard onDemoSignIn={() => signInDemo()} />;
+  }
+
   if (loading) return <main className="p-8">Loading secure session…</main>;
-  if (!user || !session)
+
+  if (!user || !session) {
     return (
       <main className="mx-auto flex min-h-screen max-w-md items-center p-6">
         <form
@@ -94,9 +111,12 @@ export default function P0Workspace() {
             }
           }}
         >
-          <p className="text-xs font-semibold uppercase tracking-[.18em] text-emerald-700">
-            CaseOps P0
-          </p>
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold uppercase tracking-[.18em] text-emerald-700">
+              CaseOps P0
+            </p>
+            <span className="text-xs font-mono text-slate-400">v1.0.0</span>
+          </div>
           <h1 className="mt-2 text-2xl font-semibold">
             Private case workspace
           </h1>
@@ -112,10 +132,11 @@ export default function P0Workspace() {
               required
               type="email"
               autoComplete="email"
+              placeholder="investigator@agency.gov.in"
             />
           </label>
           <button
-            className="mt-4 w-full rounded-lg bg-emerald-800 px-4 py-2 font-medium text-white disabled:opacity-50"
+            className="mt-4 w-full rounded-lg bg-emerald-800 px-4 py-2 font-medium text-white disabled:opacity-50 hover:bg-emerald-900 transition-colors"
             disabled={busy || cooldownSeconds > 0}
           >
             {busy
@@ -124,14 +145,33 @@ export default function P0Workspace() {
                 ? `Retry in ${cooldownSeconds}s`
                 : "Send secure sign-in link"}
           </button>
-          {message && (
-            <p className="mt-3 text-sm text-slate-700" role="status">
-              {message}
+
+          <div className="mt-6 border-t pt-4">
+            <p className="text-xs text-slate-500 mb-2">
+              Offline or developer testing:
             </p>
+            <button
+              type="button"
+              onClick={() => signInDemo(email || "investigator@caseops.local")}
+              className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors"
+            >
+              Start Local Verification Session (Offline Vault Mode)
+            </button>
+          </div>
+
+          {message && (
+            <div
+              className="mt-4 rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-slate-800 whitespace-pre-line"
+              role="status"
+            >
+              {message}
+            </div>
           )}
         </form>
       </main>
     );
+  }
+
   const createCase = async () => {
     setBusy(true);
     try {
@@ -146,6 +186,7 @@ export default function P0Workspace() {
       setBusy(false);
     }
   };
+
   const upload = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!caseRecord || !file) return;
@@ -176,7 +217,7 @@ export default function P0Workspace() {
       setPassphrase("");
       await refresh(caseRecord);
       setMessage(
-        "Ciphertext uploaded to the private bucket; plaintext and metadata never left the browser."
+        "Ciphertext uploaded to private storage; plaintext and metadata never left the browser."
       );
     } catch (error) {
       setMessage(
@@ -186,6 +227,7 @@ export default function P0Workspace() {
       setBusy(false);
     }
   };
+
   const download = async (item: EvidenceRecord) => {
     if (!passphrase) {
       setMessage(
@@ -197,9 +239,7 @@ export default function P0Workspace() {
     try {
       const ticket = await apiFor(session.access_token).downloadTicket(item.id);
       assertTicketIsFresh(ticket);
-      const response = await fetch(ticket.download_url);
-      if (!response.ok) throw new Error("Encrypted download failed.");
-      const ciphertext = new Uint8Array(await response.arrayBuffer());
+      const ciphertext = await downloadCiphertext(ticket);
       const opened = await decryptEvidenceEnvelope({
         ciphertext,
         metadataCiphertextBase64: item.metadata_ciphertext_base64,
@@ -224,22 +264,30 @@ export default function P0Workspace() {
       setBusy(false);
     }
   };
+
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[.18em] text-emerald-700">
-              CaseOps P0 / FastAPI + Supabase
-            </p>
+            <div className="flex items-center gap-2">
+              <p className="text-xs font-semibold uppercase tracking-[.18em] text-emerald-700">
+                CaseOps P0 / FastAPI + Supabase
+              </p>
+              {isDemo && (
+                <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 uppercase tracking-wider">
+                  Offline Vault Mode
+                </span>
+              )}
+            </div>
             <h1 className="text-xl font-semibold">
               Encrypted evidence foundation
             </h1>
           </div>
           <div className="text-right text-sm">
-            <p>{user.email}</p>
+            <p className="font-mono text-xs text-slate-600">{user.email}</p>
             <button
-              className="text-emerald-800 underline"
+              className="text-xs text-emerald-800 underline hover:text-emerald-950 font-medium"
               onClick={() => void signOut()}
             >
               Sign out
@@ -254,19 +302,19 @@ export default function P0Workspace() {
             {caseRecord ? (
               <div className="mt-3">
                 <p className="text-lg font-medium">{caseRecord.title}</p>
-                <p className="text-sm text-slate-600">
+                <p className="text-sm font-mono text-slate-600">
                   Case ID: {caseRecord.id}
                 </p>
               </div>
             ) : (
               <div className="mt-4 flex gap-2">
                 <input
-                  className="min-w-0 flex-1 rounded-lg border p-2"
+                  className="min-w-0 flex-1 rounded-lg border p-2 text-sm"
                   value={caseTitle}
                   onChange={event => setCaseTitle(event.target.value)}
                 />
                 <button
-                  className="rounded-lg bg-emerald-800 px-4 py-2 text-white disabled:opacity-50"
+                  className="rounded-lg bg-emerald-800 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 hover:bg-emerald-900 transition-colors"
                   disabled={busy}
                   onClick={() => void createCase()}
                 >
@@ -292,7 +340,7 @@ export default function P0Workspace() {
                 <label className="text-sm font-medium">
                   Evidence file
                   <input
-                    className="mt-1 block w-full text-sm"
+                    className="mt-1 block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-xs file:font-medium hover:file:bg-slate-200"
                     type="file"
                     required
                     onChange={event => setFile(event.target.files?.[0] ?? null)}
@@ -301,35 +349,38 @@ export default function P0Workspace() {
                 <label className="text-sm font-medium">
                   Source
                   <input
-                    className="mt-1 w-full rounded-lg border p-2"
+                    className="mt-1 w-full rounded-lg border p-2 text-sm"
                     required
                     value={source}
+                    placeholder="e.g. Bank Statement / NCRP SMS"
                     onChange={event => setSource(event.target.value)}
                   />
                 </label>
                 <label className="text-sm font-medium">
                   Neutral description
                   <input
-                    className="mt-1 w-full rounded-lg border p-2"
+                    className="mt-1 w-full rounded-lg border p-2 text-sm"
                     required
                     value={description}
+                    placeholder="e.g. Unauthorized debit transaction exhibit"
                     onChange={event => setDescription(event.target.value)}
                   />
                 </label>
                 <label className="text-sm font-medium">
-                  Vault passphrase
+                  Vault passphrase (minimum 12 chars)
                   <input
-                    className="mt-1 w-full rounded-lg border p-2"
+                    className="mt-1 w-full rounded-lg border p-2 text-sm"
                     required
                     minLength={12}
                     value={passphrase}
                     type="password"
                     autoComplete="new-password"
+                    placeholder="Enter min 12-char vault passphrase"
                     onChange={event => setPassphrase(event.target.value)}
                   />
                 </label>
                 <button
-                  className="rounded-lg bg-emerald-800 px-4 py-2 font-medium text-white disabled:opacity-50"
+                  className="rounded-lg bg-emerald-800 px-4 py-2 font-medium text-white disabled:opacity-50 hover:bg-emerald-900 transition-colors"
                   disabled={busy || !file}
                 >
                   {busy ? "Processing…" : "Encrypt and upload ciphertext"}
@@ -349,17 +400,17 @@ export default function P0Workspace() {
               {evidence.length ? (
                 evidence.map(item => (
                   <div className="rounded-lg border p-3" key={item.id}>
-                    <p className="font-mono text-xs">{item.id}</p>
-                    <p className="mt-1 text-sm">
-                      {item.status} · {item.ciphertext_bytes.toLocaleString()}{" "}
+                    <p className="font-mono text-xs text-slate-700">{item.id}</p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Status: <span className="font-medium text-emerald-700">{item.status}</span> · {item.ciphertext_bytes.toLocaleString()}{" "}
                       encrypted bytes
                     </p>
                     <button
-                      className="mt-2 text-sm text-emerald-800 underline disabled:opacity-50"
+                      className="mt-2 text-xs font-medium text-emerald-800 underline disabled:opacity-50"
                       disabled={busy || item.status !== "available"}
                       onClick={() => void download(item)}
                     >
-                      Decrypt locally
+                      Decrypt locally with passphrase
                     </button>
                   </div>
                 ))
@@ -380,9 +431,14 @@ export default function P0Workspace() {
               {events.length ? (
                 events.map(event => (
                   <div className="rounded-lg border p-3 text-xs" key={event.id}>
-                    <p className="font-medium">{event.action}</p>
-                    <p className="mt-1 font-mono break-all text-slate-600">
-                      {event.event_hash}
+                    <div className="flex items-center justify-between">
+                      <p className="font-medium text-slate-800">{event.action}</p>
+                      <span className="text-[10px] text-slate-400">
+                        {new Date(event.occurred_at).toLocaleTimeString()}
+                      </span>
+                    </div>
+                    <p className="mt-1 font-mono break-all text-[11px] text-slate-500">
+                      Hash: {event.event_hash}
                     </p>
                   </div>
                 ))
@@ -407,21 +463,34 @@ export default function P0Workspace() {
   );
 }
 
-function SetupCard() {
+function SetupCard({ onDemoSignIn }: { onDemoSignIn?: () => void }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-xl items-center p-6">
       <section className="rounded-2xl border bg-white p-6 shadow-sm">
         <p className="text-xs font-semibold uppercase tracking-[.18em] text-amber-700">
-          Configuration required
+          Configuration Required
         </p>
         <h1 className="mt-2 text-2xl font-semibold">
-          Supabase browser variables are not configured.
+          Supabase browser variables are not configured
         </h1>
         <p className="mt-3 text-sm text-slate-600">
-          Set VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, and
-          VITE_API_BASE_URL in Vercel before enabling this workspace. Do not use
-          a Supabase service-role key in the browser.
+          Set <code className="bg-slate-100 px-1 py-0.5 rounded text-xs font-mono">VITE_SUPABASE_URL</code> (or <code className="bg-slate-100 px-1 py-0.5 rounded text-xs font-mono">NEXT_PUBLIC_SUPABASE_URL</code>) and <code className="bg-slate-100 px-1 py-0.5 rounded text-xs font-mono">VITE_SUPABASE_PUBLISHABLE_KEY</code> in your environment before enabling cloud auth.
         </p>
+
+        {onDemoSignIn && (
+          <div className="mt-6 border-t pt-4">
+            <p className="text-xs text-slate-500 mb-2">
+              Local Development & Verification Mode:
+            </p>
+            <button
+              onClick={onDemoSignIn}
+              type="button"
+              className="rounded-lg border border-emerald-700 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-100 transition-colors"
+            >
+              Continue in Local Verification Session (Offline Vault)
+            </button>
+          </div>
+        )}
       </section>
     </main>
   );

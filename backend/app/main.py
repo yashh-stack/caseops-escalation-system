@@ -70,7 +70,14 @@ def create_app(settings: Settings | None = None, repository_factory: Callable[[S
     app.state.jwt_verifier = verifier or JWTVerifier(app_settings)
     app.add_middleware(SecureASGIMiddleware, secure=Secure.from_preset(Preset.STRICT))
     app.add_middleware(SecurityHeadersMiddleware, settings=app_settings)
-    app.add_middleware(CORSMiddleware, allow_origins=app_settings.cors_origins, allow_credentials=False, allow_methods=["GET", "POST", "PATCH"], allow_headers=["Authorization", "Content-Type"], max_age=600)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=app_settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PATCH", "OPTIONS", "HEAD"],
+        allow_headers=["Authorization", "Content-Type", "apikey", "x-client-info", "X-Requested-With"],
+        max_age=86400,
+    )
 
     async def repository_for(principal: Principal = Depends(current_principal)):
         repository = app.state.repository_factory(app.state.settings, principal)
