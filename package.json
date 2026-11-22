@@ -26,7 +26,7 @@
     "rbi-ombudsman",
     "ncrp"
   ],
-  "author": "Yash Sharma",
+  "author": "CaseOps Open Source Contributors",
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",
     "react": "^19.2.1",

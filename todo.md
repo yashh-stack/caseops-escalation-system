@@ -33,25 +33,25 @@
 - [x] Draft one fact-checked master cybercrime representation that links, but does not improperly duplicate, the three pending NCRP matters.
 - [x] Draft authority-specific escalations and evidence indexes for cyber police/I4C, SBI, Rajasthan SSO, EPFO, and priority affected platforms.
 - [x] Deliver the fastest safe filing order, documents to attach, language to avoid, and explicit approvals required before any external submission.
-- [ ] Capture same-day NCRP status screenshots/PDFs for `22705260027188`, `22711250043906`, and `32710250092768`, then update the master packet status fields before any police/I4C submission.
+- [ ] Capture same-day NCRP status screenshots/PDFs for `NCRP_REF_1`, `NCRP_REF_2`, and `NCRP_REF_3`, then update the master packet status fields before any police/I4C submission.
 - [x] Verify current official portal links, Rajasthan NCRP contacts, Jaipur Police/Cyber Crime delivery points, SBI Card escalation channel, Rajasthan Sampark/DoIT&C route, and EPFO/EPFiGMS route.
 - [x] Prepare a cybercafé-safe filing procedure covering private browsing, account/OTP handling, file transfer, printing, receipts, logout, and device cleanup.
 - [x] Prepare recipient-specific copy-paste emails and a physical-delivery coversheet for the master representation and separate SBI, SSO, and EPFO packets.
 - [x] Deliver a rapid execution sequence with mandatory live NCRP status verification, attachment lists, and no-duplicate-filing safeguards.
 - [ ] Obtain a same-day official phone confirmation of Jaipur Cyber Crime/public-reception address and office hours before physical delivery; record it on the coversheet.
-- [x] Reconcile all available digital-identity, SBI fraud, government-service, and EPFO records into an evidence-led representation for Alwar Cyber Crime / Jaipur Police supervisory routing without asserting unverified compromise.
-- [x] Verify current official remote submission and acknowledgement channels for Alwar Police, Jaipur Police Commissionerate Crime/Cyber Crime, and the appropriate ADCP-level supervisory route.
+- [x] Reconcile all available digital-identity, SBI fraud, government-service, and EPFO records into an evidence-led representation for District Cyber Crime / Jaipur Police supervisory routing without asserting unverified compromise.
+- [x] Verify current official remote submission and acknowledgement channels for District Police, Jaipur Police Commissionerate Crime/Cyber Crime, and the appropriate ADCP-level supervisory route.
 - [x] Prepare a health-accommodation-aware remote filing sequence and annexure-indexed report for the user to review before any submission.
-- [ ] Obtain and record same-day official confirmation of the current remote submission and acknowledgement channel for Alwar Cyber Crime Police Station.
+- [ ] Obtain and record same-day official confirmation of the current remote submission and acknowledgement channel for District Cyber Crime Police Station.
 - [ ] Obtain and record same-day official confirmation of the current Jaipur Police Commissionerate Crime/Cyber/ADCP supervisory submission channel and acknowledgement method.
 - [ ] Update the representation filing guide after the two current submission channels are confirmed.
-- [x] Review all accessible EPFO, TaskUs, Teleperformance, and Concentrix correspondence and attachments before redrafting employer communications.
+- [x] Review all accessible EPFO, Employer_A, Employer_B, and Employer_C correspondence and attachments before redrafting employer communications.
 - [x] Reconcile Form 19, reported Form 10C guidance from the EPFO office visit, grievance references, and employer record dependencies without asserting unproven causation.
-- [x] Draft evidence-based, escalation-ready Teleperformance and Concentrix emails requesting legitimate employer verification, correction, and EPFO coordination.
-- [x] Revise the Teleperformance and Concentrix emails to remove attachment-enclosure language and request only approved secure identity-verification methods.
+- [x] Draft evidence-based, escalation-ready Employer_B and Employer_C emails requesting legitimate employer verification, correction, and EPFO coordination.
+- [x] Revise the Employer_B and Employer_C emails to remove attachment-enclosure language and request only approved secure identity-verification methods.
 - [x] Verify official masked PAN access options and legitimate BSNL-to-Jio port activation/support steps.
 - [ ] Deliver the revised emails with a concise document-security and SIM-activation checklist.
-- [x] Audit Yash Sharma’s public GitHub repositories and classify AI projects by verified deployment maturity.
+- [x] Audit User’s public GitHub repositories and classify AI projects by verified deployment maturity.
 - [x] Deliver an evidence-based count of AI projects and publicly deployed/production-accessible projects without inflating portfolio claims.
 - [x] P0 / Loop 1: Establish the FastAPI and Supabase-compatible security foundation, including user-scoped authorization boundaries, FK-enforced claim/evidence relationships, and an append-only hash-chained event ledger.
 - [x] P0 / Loop 2: Implement private evidence storage without public key-derived access routes and client-side AES-256-GCM encryption with PBKDF2-derived keys for both payloads and metadata.

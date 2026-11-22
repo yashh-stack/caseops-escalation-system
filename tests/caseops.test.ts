@@ -12,7 +12,7 @@ describe('CaseOps Core Verification Suite', () => {
 
   describe('1. Cryptographic Evidence Hashing & Tamper Detection', () => {
     it('computes deterministic SHA-256 hash', () => {
-      const data = 'Incident Statement: Unauthorized debit on card 0777';
+      const data = 'Incident Statement: Unauthorized debit on card 1234';
       const hash1 = computeSha256(data);
       const hash2 = computeSha256(data);
       assert.strictEqual(hash1, hash2);
@@ -51,13 +51,13 @@ describe('CaseOps Core Verification Suite', () => {
     });
 
     it('masks 16-digit credit/debit card numbers preserving last 4 digits', () => {
-      const masked = PiiMasker.maskCardNumber('Disputed Card: 4111 2222 3333 0777');
-      assert.strictEqual(masked, 'Disputed Card: ****-****-****-0777');
+      const masked = PiiMasker.maskCardNumber('Disputed Card: 4111 2222 3333 1234');
+      assert.strictEqual(masked, 'Disputed Card: ****-****-****-1234');
     });
 
     it('masks Indian mobile numbers', () => {
-      const masked = PiiMasker.maskMobile('Contact: +91 9461572488');
-      assert.strictEqual(masked, 'Contact: +91 ******2488');
+      const masked = PiiMasker.maskMobile('Contact: +91 9876543210');
+      assert.strictEqual(masked, 'Contact: +91 ******3210');
     });
 
     it('masks UPI handles', () => {
@@ -66,12 +66,12 @@ describe('CaseOps Core Verification Suite', () => {
     });
 
     it('sanitizes mixed narrative containing multiple PII fields', () => {
-      const raw = 'Victim Yash (PAN: KTMPS4765R, Card: 4111-2222-3333-0777, Phone: 9461572488) lost money to fraud@okicici';
+      const raw = 'Victim TestUser (PAN: ABCDE1234F, Card: 4111-2222-3333-1234, Phone: 9876543210) lost money to fraud@okicici';
       const clean = PiiMasker.sanitizeAll(raw);
-      assert.ok(!clean.includes('KTMPS4765R'));
+      assert.ok(!clean.includes('ABCDE1234F'));
       assert.ok(!clean.includes('4111-2222-3333'));
-      assert.ok(!clean.includes('9461572488'));
-      assert.ok(clean.includes('0777'));
+      assert.ok(!clean.includes('9876543210'));
+      assert.ok(clean.includes('1234'));
     });
   });
 
@@ -141,18 +141,18 @@ describe('CaseOps Core Verification Suite', () => {
   describe('5. Escalation Dossier Generator & Source-Linked Markdown', () => {
     const mockCase: CaseRecord = {
       id: 'case_test_001',
-      victimId: 'user_yash_01',
-      title: 'Unauthorized SBI Card Debit INR 24698 & Unlawful Recovery',
+      victimId: 'user_test_01',
+      title: 'Unauthorized Card Debit INR 25000 & Unlawful Recovery',
       category: 'card_fraud',
-      disputedAmountInr: 24698,
+      disputedAmountInr: 25000,
       incidentDate: '2025-10-27T10:00:00Z',
       status: 'escalated_bank_pno',
-      bankName: 'SBI Cards and Payment Services Pvt Ltd',
-      cardLast4: '0777',
-      merchantOrPayee: 'WWW MI COM',
-      pnoInteractionId: '1-418655266539',
-      rbiCmsComplaintNumber: 'N202627010022099',
-      ncrpAckNumber: '32710250092768',
+      bankName: 'Sample Bank Ltd',
+      cardLast4: '1234',
+      merchantOrPayee: 'SAMPLE_MERCHANT',
+      pnoInteractionId: 'PNO-2026-TEST01',
+      rbiCmsComplaintNumber: 'CMS-2026-TEST01',
+      ncrpAckNumber: 'NCRP-2026-TEST01',
       createdAt: '2026-10-01T00:00:00Z',
       updatedAt: '2026-10-18T00:00:00Z',
       isDeleted: false
@@ -164,9 +164,9 @@ describe('CaseOps Core Verification Suite', () => {
         caseId: 'case_test_001',
         eventDate: '2025-10-27T10:00:00Z',
         title: 'Unauthorized Debit',
-        description: 'INR 24,698 debited for merchant WWW MI COM without OTP or consent',
+        description: 'INR 25,000 debited for merchant SAMPLE_MERCHANT without OTP or consent',
         sourceType: 'bank_email',
-        sourceReference: 'SBI-SMS-ALERT',
+        sourceReference: 'BANK-SMS-ALERT',
         createdAt: '2026-10-01T00:00:00Z'
       },
       {
@@ -174,9 +174,9 @@ describe('CaseOps Core Verification Suite', () => {
         caseId: 'case_test_001',
         eventDate: '2026-09-16T12:00:00Z',
         title: 'PNO Written Confirmation',
-        description: 'PNO issued written confirmation stating no dues payable on card 0777',
+        description: 'PNO issued written confirmation stating no dues payable on card 1234',
         sourceType: 'official_order',
-        sourceReference: 'PNO-Letter-1-418655266539',
+        sourceReference: 'PNO-Letter-TEST01',
         createdAt: '2026-10-01T00:00:00Z'
       }
     ];
@@ -185,7 +185,7 @@ describe('CaseOps Core Verification Suite', () => {
       {
         id: 'doc_1',
         caseId: 'case_test_001',
-        uploaderId: 'user_yash_01',
+        uploaderId: 'user_test_01',
         fileName: 'PNO_No_Dues_Letter.pdf',
         fileSizeBytes: 125000,
         mimeType: 'application/pdf',
@@ -203,14 +203,14 @@ describe('CaseOps Core Verification Suite', () => {
         mockCase,
         mockEvents,
         mockEvidence,
-        'Yash Sharma',
-        'Alwar, Rajasthan'
+        'Test Citizen',
+        'New Delhi, Delhi'
       );
 
       assert.strictEqual(dossier.caseId, 'case_test_001');
       assert.strictEqual(dossier.destination, 'rbi_ombudsman');
-      assert.ok(dossier.markdownDossier.includes('SBI Cards and Payment Services Pvt Ltd'));
-      assert.ok(dossier.markdownDossier.includes('****-****-****-0777'));
+      assert.ok(dossier.markdownDossier.includes('Sample Bank Ltd'));
+      assert.ok(dossier.markdownDossier.includes('****-****-****-1234'));
       assert.ok(dossier.markdownDossier.includes('DBR.No.Leg.BC.78/09.07.005/2017-18'));
       assert.ok(dossier.markdownDossier.includes('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'));
     });
@@ -219,20 +219,20 @@ describe('CaseOps Core Verification Suite', () => {
   describe('6. Immutable Audit Trail & Sanitized Hashing', () => {
     it('records sanitized audit entry with SHA-256 payload hash without storing raw secrets', () => {
       AuditLogger._resetForTesting();
-      const rawSecret = { pan: 'KTMPS4765R', card: '4111222233330777', cvv: '123' };
+      const rawSecret = { pan: 'ABCDE1234F', card: '4111222233331234', cvv: '123' };
       
       const entry = AuditLogger.record(
         'case_101',
         'victim_01',
         'victim',
         'evidence_uploaded',
-        'Uploaded credit card fraud evidence for card 4111222233330777',
+        'Uploaded credit card fraud evidence for card 4111222233331234',
         rawSecret
       );
 
       assert.strictEqual(entry.action, 'evidence_uploaded');
-      assert.ok(!entry.detailsSanitized.includes('4111222233330777'));
-      assert.ok(entry.detailsSanitized.includes('0777'));
+      assert.ok(!entry.detailsSanitized.includes('4111222233331234'));
+      assert.ok(entry.detailsSanitized.includes('1234'));
       assert.strictEqual(entry.payloadHash.length, 64);
       assert.strictEqual(AuditLogger.getTrailForCase('case_101').length, 1);
     });
@@ -293,7 +293,7 @@ describe('CaseOps Core Verification Suite', () => {
         isDeleted: false
       };
 
-      const isAllowed = authorizeAccess('advocate_sharma', 'legal_aid_delhi', 'advocate', victimCase);
+      const isAllowed = authorizeAccess('advocate_verma', 'legal_aid_delhi', 'advocate', victimCase);
       assert.strictEqual(isAllowed, true, 'Assigned advocate in same org must be granted access');
     });
 

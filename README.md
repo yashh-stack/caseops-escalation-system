@@ -6,7 +6,7 @@
 [![Compliance](https://img.shields.io/badge/Compliance-DPDP_Act_2023%20%7C%20RBI_Ombudsman-orange.svg)]()
 [![Architecture](https://img.shields.io/badge/Security-Multi--Tenant%20RLS%20%7C%20SHA--256%20Chain-purple.svg)]()
 
-> **Live Deployment:** [https://caseops-escalation-system.vercel.app](https://caseops-escalation-system.vercel.app) *(or [https://caseops-victim-escalation.vercel.app](https://caseops-victim-escalation.vercel.app))*  
+> **Live Deployment:** Managed Publication on Supabase & Self-Hosted Infrastructure  
 > **Target Regulatory Framework:** Reserve Bank of India (RBI) Integrated Ombudsman Scheme (2021), MHA Indian Cybercrime Coordination Centre (I4C / 1930 NCRP), MeitY DPDP Act 2023 & Rules 2025.
 
 ---
@@ -18,7 +18,7 @@
 - **Description:**  
   `Evidence-grounded case management & statutory escalation platform for digital financial fraud victims and cyber advocates in India. Features DPDP PII redactors, SHA-256 evidence vaults, 30-day RBI Ombudsman SLA trackers, and session-proof grievance dossier generators.`
 - **Website / Live URL:**  
-  `https://caseops-escalation-system.vercel.app`
+  `https://github.com/yashh-stack/caseops-escalation-system`
 - **Topics / Tags:**  
   `caseops`, `cyber-fraud`, `evidence-management`, `dpdp-act-2023`, `rbi-ombudsman`, `ncrp-1930`, `fintech-dispute`, `tamper-evident`, `postgresql-rls`, `typescript`
 
@@ -139,8 +139,8 @@ npm test
 ### Installation & Build
 ```bash
 # Clone the repository
-git clone https://github.com/yashh-stack/caseops.git
-cd caseops
+git clone https://github.com/yashh-stack/caseops-escalation-system.git
+cd caseops-escalation-system
 
 # Install dependencies
 npm install

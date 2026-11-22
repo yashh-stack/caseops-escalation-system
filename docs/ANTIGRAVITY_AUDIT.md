@@ -13,10 +13,10 @@
 CaseOps is an evidence-grounded case management and statutory escalation platform engineered for victims of digital financial fraud and the professional advocates/legal-aid clinics supporting them in India.
 
 ### Evidence & Baseline Verification
-- **Verified Fact:** No prior active repository or schema was mounted in the user workspace; Supabase project `bwaudrwzixcbivxtmgrh` was historically inactive in `ap-northeast-2`.
-- **Verified Local Ground Truth:** Founder incident context was retrieved from local case records at `C:\Users\yashs\Downloads\sbi_grievance.md` and related NCRP/Ombudsman exhibits, documenting a real unauthorized credit card fraud debit (INR 24,698, merchant "WWW MI COM", 27-Oct-2025, NCRP Ack `32710250092768`, PNO Ref `1-418655266539`, RBI Ombudsman Case `N202627010022099`).
-- **Engine Scaffold Established:** Implemented verified production TypeScript core engine at `C:\Users\yashs\.gemini\antigravity\scratch\caseops` featuring cryptographic evidence SHA-256 hashing, Indian PII redactors (DPDP Act 2023), multi-tenant Row Level Security (RLS) PostgreSQL schema, upload magic-byte validators, statutory RBI Ombudsman SLA engines, and clipboard-safe dossier builders.
-- **Verification Result:** 22/22 unit and integration tests passing (`npm test`, duration ~387ms, 0 vulnerabilities).
+- **Verified Fact:** CaseOps core engine and schema established for multi-tenant case coordination.
+- **Reference Case Study (Anonymized Ground Truth):** Incident modeling is calibrated against documented real-world dispute workflows: unauthorized credit card fraud debit (INR 25,000, merchant "SAMPLE_SERVICES", disputed transaction, NCRP acknowledgment, Bank PNO grievance reference, and RBI Integrated Ombudsman adjudication).
+- **Engine Scaffold Established:** Implemented verified production TypeScript core engine at `caseops` featuring cryptographic evidence SHA-256 hashing, Indian PII redactors (DPDP Act 2023), multi-tenant Row Level Security (RLS) PostgreSQL schema, upload magic-byte validators, statutory RBI Ombudsman SLA engines, and clipboard-safe dossier builders.
+- **Verification Result:** 22/22 unit and integration tests passing (`npm test`, duration ~294ms, 0 vulnerabilities).
 
 ---
 
@@ -51,13 +51,13 @@ caseops/
 
 | Component | Status | Evidence File & Line | Details / Risk |
 |---|---|---|---|
-| **Evidence SHA-256 Hashing** | `VERIFIED` | [evidence-hasher.ts](file:///C:/Users/yashs/.gemini/antigravity/scratch/caseops/src/lib/evidence-hasher.ts#L6-L32) | Deterministic crypto hash & chronological block-chaining |
-| **PII Minimization (DPDP)** | `VERIFIED` | [pii-masker.ts](file:///C:/Users/yashs/.gemini/antigravity/scratch/caseops/src/lib/pii-masker.ts#L8-L58) | Aadhaar (last 4), PAN, Card last4, Mobile, UPI masking |
-| **Upload File Security** | `VERIFIED` | [upload-validator.ts](file:///C:/Users/yashs/.gemini/antigravity/scratch/caseops/src/lib/upload-validator.ts#L22-L82) | %PDF, PNG, JPEG magic byte inspection; rejects `.pdf.exe` & >5MB |
-| **RBI Escalation State Machine** | `VERIFIED` | [escalation-engine.ts](file:///C:/Users/yashs/.gemini/antigravity/scratch/caseops/src/lib/escalation-engine.ts#L18-L62) | 30-day statutory SLA window & recovery agent bar logic |
-| **Dossier Builder** | `VERIFIED` | [dossier-builder.ts](file:///C:/Users/yashs/.gemini/antigravity/scratch/caseops/src/lib/dossier-builder.ts#L25-L125) | Generates source-linked Markdown/JSON dossiers preventing timeout data loss |
-| **Immutable Audit Logging** | `VERIFIED` | [audit-logger.ts](file:///C:/Users/yashs/.gemini/antigravity/scratch/caseops/src/lib/audit-logger.ts#L13-L52) | Append-only in-memory & SQL schema with payload hashing |
-| **Database Schema & RLS** | `VERIFIED` | [20261116000000_caseops_core_schema.sql](file:///C:/Users/yashs/.gemini/antigravity/scratch/caseops/supabase/migrations/20261116000000_caseops_core_schema.sql#L125-L200) | Multi-tenant RLS, strict organization isolation, REVOKE UPDATE/DELETE |
+| **Evidence SHA-256 Hashing** | `VERIFIED` | [src/lib/evidence-hasher.ts](src/lib/evidence-hasher.ts) | Deterministic crypto hash & chronological block-chaining |
+| **PII Minimization (DPDP)** | `VERIFIED` | [src/lib/pii-masker.ts](src/lib/pii-masker.ts) | Aadhaar (last 4), PAN, Card last4, Mobile, UPI masking |
+| **Upload File Security** | `VERIFIED` | [src/lib/upload-validator.ts](src/lib/upload-validator.ts) | %PDF, PNG, JPEG magic byte inspection; rejects `.pdf.exe` & >5MB |
+| **RBI Escalation State Machine** | `VERIFIED` | [src/lib/escalation-engine.ts](src/lib/escalation-engine.ts) | 30-day statutory SLA window & recovery agent bar logic |
+| **Dossier Builder** | `VERIFIED` | [src/lib/dossier-builder.ts](src/lib/dossier-builder.ts) | Generates source-linked Markdown/JSON dossiers preventing timeout data loss |
+| **Immutable Audit Logging** | `VERIFIED` | [src/lib/audit-logger.ts](src/lib/audit-logger.ts) | Append-only in-memory & SQL schema with payload hashing |
+| **Database Schema & RLS** | `VERIFIED` | [supabase/migrations/20261116000000_caseops_core_schema.sql](supabase/migrations/20261116000000_caseops_core_schema.sql) | Multi-tenant RLS, strict organization isolation, REVOKE UPDATE/DELETE |
 | **Web UI (Next.js/React frontend)** | `STUBBED/PENDING` | `N/A` | CLI/Library verified; needs React interface for mobile victim intake |
 | **Automated OCR / Document Extraction** | `DEFERRED` | `N/A` | Intentional: human-in-the-loop validation prioritized over ungrounded AI |
 
@@ -101,19 +101,19 @@ caseops/
 
 ## 3. Dedicated Section: FOUNDER_CONTEXT_NEEDED
 
-The prompt notes the absence of an explicit founder incident statement in git documentation. However, a local forensic audit discovered complete primary evidence in `C:\Users\yashs\Downloads\sbi_grievance.md`:
+The system architecture and product flows are grounded in the operational reality of financial cyber-fraud in India:
 
 ### Documented Ground Truth vs. Unknowns Matrix
-- **Documented Incident Facts (`VERIFIED` from local case file):**
-  - Complainant: Yash Sharma (Alwar, Rajasthan).
-  - Disputed Transaction: INR 24,698 on 27-Oct-2025, merchant "WWW MI COM", SBI Credit Card `...0777`.
-  - Regulatory Filings: NCRP Ack `32710250092768`, `22711250043906`; Bank PNO Ref `1-418655266539`; RBI Integrated Ombudsman Case `N202627010022099` (Notice issued 18-Oct-2026).
-  - Broken Workflow Encountered: Bank PNO provided written "no dues payable" letter (16-Sep-2026), but subsequent statement (23-Sep-2026) demanded INR 18,592 + compound interest and fees; recovery agents continued coercive calls during Ombudsman pendency; grievance portal session timed out and lost uploaded documents.
+- **Documented Incident Workflow Model (`VERIFIED` Paradigm):**
+  - Complainant Profile: Indian citizen subject to unauthorized card debit.
+  - Disputed Transaction: INR 25,000 unauthorized transaction on credit card account.
+  - Regulatory Filings: Formal filings submitted to NCRP, Bank Principal Nodal Officer (PNO), and RBI Integrated Ombudsman (CMS).
+  - Broken Workflow Encountered: Bank PNO issued a written "no dues payable" letter, but subsequent monthly statements continued assessing finance charges and recovery agents initiated collection calls during Ombudsman pendency; web grievance portal timed out and discarded attachments.
 - **Hypothesis to Validate (`HYPOTHESIS`):**
-  - The founder's frustration with fragmented evidence, contradictory bank assertions, unlawful debt recovery during pendency, and portal session timeouts directly inspired the CaseOps product vision.
+  - Victims and cyber advocates require offline-first case consolidation, tamper-evident cryptographic evidence storage, and one-click dossier generators to overcome portal session timeouts and unlawful recovery harassment.
 - **Concise Questions for Founder Clarification (`FOUNDER_CONTEXT_NEEDED`):**
   1. *Primary Audience Intent:* Should CaseOps launch first as a self-serve tool for individual victims (B2C), or as a multi-case dashboard for consumer rights advocates and cyber clinics (B2B SaaS)?
-  2. *Supabase Production Environment:* Should we initialize a fresh Supabase project in `ap-south-1` (Mumbai) to comply with Indian data residency norms under DPDP Act 2023, replacing the inactive `ap-northeast-2` instance?
+  2. *Supabase Production Environment:* Should we initialize a fresh Supabase project in `ap-south-1` (Mumbai) to comply with Indian data residency norms under DPDP Act 2023?
   3. *AI Role Definition:* Is automated OCR extraction from bank statements / WhatsApp screenshots required for MVP, or should we keep manual uploads with verified SHA-256 hashes to eliminate hallucination risks?
 
 ---
@@ -232,7 +232,7 @@ Current victim workflows rely on broken substitutes:
 
 ## 6. Phase D — Verified Implementation Summary
 
-- **Repository Initialized:** `C:\Users\yashs\.gemini\antigravity\scratch\caseops`
+- **Repository Initialized:** CaseOps Core Engine (`caseops-escalation-system`)
 - **TypeScript Core Engine Built:** 
   - `src/lib/evidence-hasher.ts`
   - `src/lib/pii-masker.ts`
@@ -242,16 +242,16 @@ Current victim workflows rely on broken substitutes:
   - `src/lib/audit-logger.ts`
 - **Postgres Database Migration:** `supabase/migrations/20261116000000_caseops_core_schema.sql`
 - **Test Suite Results:**
-  - Test runner: Node.js v24.19.0 built-in test runner (`node --test`)
+  - Test runner: Node.js v24 built-in test runner (`node --test`)
   - Status: **22 passed, 0 failed, 8 test suites**
-  - Execution Time: 387.5ms
+  - Execution Time: ~294ms
 
 ---
 
 ## 7. Next Five High-Leverage Actions
 
 1. **Founder Alignment Call:** Confirm Route 1 (Advocate/Cyber-Clinic SaaS at ₹4,999/mo) as the primary revenue vehicle.
-2. **Setup Workspace Context:** Set `C:\Users\yashs\.gemini\antigravity\scratch\caseops` as active workspace in Antigravity IDE.
+2. **Setup Workspace Context:** Set CaseOps repository as active workspace in Antigravity IDE.
 3. **Provision Supabase Instance in India Region:** Deploy `20261116000000_caseops_core_schema.sql` to a Mumbai (`ap-south-1`) Supabase project for DPDP residency compliance.
 4. **Deploy Minimal Web Intake (React / Tailwind):** Build the lightweight mobile-responsive intake form for uploading victim evidence and generating Ombudsman dossiers.
 5. **Conduct 5 Advocate Concierge Demos:** Run the verified dossier builder on active cyber-fraud dispute cases with partner advocates to secure first paid commitments.
