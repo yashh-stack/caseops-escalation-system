@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     supabase_jwt_secret: str | None = Field(default=None, min_length=32)
     supabase_jwt_audience: str = "authenticated"
     caseops_bucket: str = "caseops-private"
-    cors_allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173,https://caseopsescal-mgyhxzau.manus.space"
+    cors_allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173"
     csp_mode: Literal["report-only", "enforce"] = "report-only"
     csp_report_uri: str | None = None
     max_ciphertext_bytes: int = 10 * 1024 * 1024

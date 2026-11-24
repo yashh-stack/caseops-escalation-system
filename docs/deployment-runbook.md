@@ -1,32 +1,36 @@
 # CaseOps P0 Deployment and Production Verification
 
-## Required configuration
+## Architecture Overview
 
-The frontend is a Vercel static build and the API is a separately hosted FastAPI service. Deploy the frontend only after the FastAPI URL and Supabase database migration are ready. The browser receives **only** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_API_BASE_URL`. Never expose `SUPABASE_JWT_SECRET`, a database password, or a Supabase service-role key.
+CaseOps is deployed directly with **Supabase** (PostgreSQL RLS, Supabase Auth, Storage) and an optional FastAPI backend or Supabase Edge Functions. The browser receives **only** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_API_BASE_URL`. Never expose `SUPABASE_JWT_SECRET`, database connection strings, or a Supabase service-role key to client browsers.
 
-| Environment    | Required variables                                                                                    |
+| Component      | Required variables                                                                                    |
 | -------------- | ----------------------------------------------------------------------------------------------------- |
-| Vercel         | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_API_BASE_URL`                             |
-| FastAPI host   | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_JWT_SECRET`, `CORS_ORIGINS`, `CSP_MODE=enforce` |
+| Frontend       | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_API_BASE_URL`                             |
+| Backend / API  | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_JWT_SECRET`, `CORS_ORIGINS`, `CSP_MODE=enforce` |
 | GitHub Actions | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` repository secrets                               |
 
 ## Database and storage rollout
 
-Apply `supabase/migrations/001_caseops_p0.sql` in the Supabase SQL editor or with a reviewed Supabase migration workflow. Confirm that `caseops-private` is not public. The migration creates its Storage RLS policies and all application-table RLS policies; do not add a broad `storage.objects` policy.
+Apply `supabase/migrations/001_caseops_p0.sql` and `supabase/migrations/20261116000000_caseops_core_schema.sql` in the Supabase SQL editor or CLI migration pipeline.
+Confirm that `caseops-private` storage bucket is set to private (`public=false`). The migration creates Storage RLS policies and application-table RLS policies with strict multi-tenant isolation (`owner_id = auth.uid()`).
 
-> The FastAPI API signs a private upload/download ticket only after a Supabase JWT is verified and an `evidence_id` ownership lookup succeeds. There is deliberately no key-derived public proxy route.
+> The API or Edge Function issues private upload/download tickets only after a valid Supabase JWT is verified and case ownership lookup succeeds. There is deliberately no public unauthenticated proxy route.
 
-## FastAPI deployment
+## FastAPI / Service deployment
 
-Install `backend/requirements.txt` and start the service with `uvicorn app.main:app --host 0.0.0.0 --port "$PORT"`, with the working directory set to `backend`. The service uses the maintained `secure` ASGI middleware plus CaseOps CSP controls. Use a managed HTTPS host and set `CORS_ORIGINS` to the exact Vercel production origin. Start with `CSP_MODE=report-only`, examine CSP reports, and then set `CSP_MODE=enforce`; the policy always includes `frame-ancestors 'none'`.
+Install `backend/requirements.txt` and start the service with `uvicorn app.main:app --host 0.0.0.0 --port "$PORT"`, with working directory set to `backend`. The service uses `secure` ASGI middleware plus CaseOps CSP controls. Set `CORS_ORIGINS` to the exact frontend host URL.
 
-## Vercel deployment
+## Supabase Auth Configuration
 
-Import the repository, retain `vercel.json`, add the three Vercel variables above, and deploy. Set Supabase Auth redirect URLs to both the Vercel preview domain(s) used for testing and the final production domain. The user must trigger the final publication from the hosting account.
+In the Supabase Dashboard -> **Authentication** -> **URL Configuration**:
+1. **Site URL:** `http://localhost:3000` (or production host domain).
+2. **Redirect URLs:**
+   - `http://localhost:3000/**`
+   - `http://localhost:5173/**`
+   - `https://<YOUR-PROJECT-ID>.supabase.co/**`
 
 ## Production boundary verification
-
-Use two test accounts: **Owner A** and **User B**. Save HTTP status and timestamp evidence for every check.
 
 | Check                                                                  | Expected result                                                                                                                              |
 | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -35,8 +39,6 @@ Use two test accounts: **Owner A** and **User B**. Save HTTP status and timestam
 | User B requests Owner A’s `/v1/evidence/{evidence_id}/download-ticket` | `404`, with no signed URL in the response                                                                                                    |
 | User B requests Owner A’s case evidence/event routes                   | `404`                                                                                                                                        |
 | Owner A requests an available evidence download ticket                 | `200`, private signed URL, `expires_in_seconds=60`, and a future `expires_at_epoch_ms`; the client rejects tickets at or past that timestamp |
-| Guess a storage key or request a removed proxy-style route             | `404` or Storage RLS denial; never ciphertext delivery                                                                                       |
+| Guess a storage key or request an unauthenticated route                | `404` or Storage RLS denial; never ciphertext delivery                                                                                       |
 | Attempt `UPDATE` or `DELETE` against `case_events`                     | rejected; ledger remains append-only                                                                                                         |
 | Check API response headers after `CSP_MODE=enforce`                    | `Content-Security-Policy` includes `frame-ancestors 'none'`; `X-Frame-Options: DENY`                                                         |
-
-Do not promote the deployment until all checks pass and the GitHub Actions workflow uploads both CycloneDX SBOM artifacts.
