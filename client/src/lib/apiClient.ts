@@ -59,6 +59,26 @@ export class ApiError extends Error {
   }
 }
 
+export function isBackendUnreachableError(err: unknown): boolean {
+  if (err instanceof ApiError) {
+    return err.status >= 500;
+  }
+  if (err instanceof TypeError) {
+    return true;
+  }
+  if (err instanceof Error) {
+    const msg = err.message.toLowerCase();
+    return (
+      msg.includes("failed to fetch") ||
+      msg.includes("networkerror") ||
+      msg.includes("fetch failed") ||
+      msg.includes("unavailable") ||
+      msg.includes("unreachable")
+    );
+  }
+  return false;
+}
+
 // In-memory demo store for offline/local verification mode
 const demoStore = {
   activeCase: null as CaseRecord | null,

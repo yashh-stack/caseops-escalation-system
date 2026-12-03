@@ -4,6 +4,7 @@ import {
   assertTicketIsFresh,
   downloadCiphertext,
   type EvidenceRecord,
+  isBackendUnreachableError,
   type LedgerEvent,
   uploadCiphertext,
 } from "@/lib/apiClient";
@@ -87,6 +88,23 @@ export default function P0Workspace() {
     }, 4500);
   };
 
+  const applySampleScenario = (notice: string) => {
+    setCaseRecord(SAMPLE_SCENARIO.caseRecord);
+    setEvidence(SAMPLE_SCENARIO.evidenceList);
+    setEvents(SAMPLE_SCENARIO.events);
+    setBankName(SAMPLE_SCENARIO.bankName);
+    setAccountOrCardMasked(SAMPLE_SCENARIO.accountOrCardMasked);
+    setDisputedAmount(SAMPLE_SCENARIO.disputedAmount);
+    setIncidentDate(SAMPLE_SCENARIO.incidentDate);
+    setBankFilingDate(SAMPLE_SCENARIO.bankFilingDate);
+    setBankIssuedRejection(SAMPLE_SCENARIO.bankIssuedRejection);
+    setBankPnoRef(SAMPLE_SCENARIO.bankPnoRef);
+    setNcrpRef(SAMPLE_SCENARIO.ncrpRef);
+    setPoliceStation(SAMPLE_SCENARIO.policeStation);
+    setNarrative(SAMPLE_SCENARIO.narrative);
+    showToast(notice);
+  };
+
   async function refresh(activeCase = caseRecord) {
     if (!session) return;
     const api = apiFor(session.access_token);
@@ -102,6 +120,10 @@ export default function P0Workspace() {
         setEvents(nextEvents);
       }
     } catch (err: unknown) {
+      if (isBackendUnreachableError(err)) {
+        applySampleScenario("Supabase unreachable — loaded deterministic in-memory sample escalation.");
+        return;
+      }
       showToast(err instanceof Error ? err.message : "Failed to load case data");
     }
   }
@@ -114,20 +136,7 @@ export default function P0Workspace() {
 
   // Sample Case Loader
   const handleLoadSample = () => {
-    setCaseRecord(SAMPLE_SCENARIO.caseRecord);
-    setEvidence(SAMPLE_SCENARIO.evidenceList);
-    setEvents(SAMPLE_SCENARIO.events);
-    setBankName(SAMPLE_SCENARIO.bankName);
-    setAccountOrCardMasked(SAMPLE_SCENARIO.accountOrCardMasked);
-    setDisputedAmount(SAMPLE_SCENARIO.disputedAmount);
-    setIncidentDate(SAMPLE_SCENARIO.incidentDate);
-    setBankFilingDate(SAMPLE_SCENARIO.bankFilingDate);
-    setBankIssuedRejection(SAMPLE_SCENARIO.bankIssuedRejection);
-    setBankPnoRef(SAMPLE_SCENARIO.bankPnoRef);
-    setNcrpRef(SAMPLE_SCENARIO.ncrpRef);
-    setPoliceStation(SAMPLE_SCENARIO.policeStation);
-    setNarrative(SAMPLE_SCENARIO.narrative);
-    showToast("Loaded Sample UPI Cyber Fraud Scenario with exhibits & statutory timeline.");
+    applySampleScenario("Loaded Sample UPI Cyber Fraud Scenario with exhibits & statutory timeline.");
   };
 
   // Magic Link Submit

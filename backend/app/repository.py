@@ -34,7 +34,10 @@ class SupabaseRepository:
         return f"{str(self.settings.supabase_url).rstrip('/')}/storage/v1/{path.lstrip('/')}"
 
     async def _request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
-        response = await self.client.request(method, url, headers=self.headers, **kwargs)
+        try:
+            response = await self.client.request(method, url, headers=self.headers, **kwargs)
+        except httpx.RequestError as exc:
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Protected data service unavailable") from exc
         if response.status_code in {401, 403}:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Request denied")
         if response.status_code >= 400:
