@@ -88,7 +88,7 @@ flowchart TD
 CaseOps includes a rigorous automated test suite testing cryptographic integrity, edge cases, and attack vectors:
 
 ```bash
-npm test
+pnpm test
 ```
 
 ### Verified Test Telemetry:
@@ -134,7 +134,7 @@ npm test
 
 ### Prerequisites
 - Node.js v20+ or v24+
-- npm v10+
+- pnpm v10+
 
 ### Installation & Build
 ```bash
@@ -143,13 +143,13 @@ git clone https://github.com/yashh-stack/caseops-escalation-system.git
 cd caseops-escalation-system
 
 # Install dependencies
-npm install
+pnpm install --frozen-lockfile
 
-# Compile TypeScript
-npm run build
+# Compile TypeScript and build frontend bundle
+pnpm build
 
 # Run full test suite
-npm test
+pnpm test
 ```
 
 ---
