@@ -1,6 +1,8 @@
 -- =============================================================================
--- CaseOps: Production Database Migration
+-- CaseOps: Extended Multi-Tenant Case Coordination Schema
 -- Target: Supabase Postgres (PostgreSQL 15+)
+-- Compatible with: 001_caseops_p0.sql (preserves public.cases.owner_id,
+--   public.evidence, public.claims, public.claim_evidence, public.case_events)
 -- Focus: Strict Multi-Tenant Isolation, Row Level Security (RLS), Immutability
 -- Legal Compliance: DPDP Act 2023, RBI Ombudsman Framework, I4C / NCRP
 -- =============================================================================
@@ -19,62 +21,127 @@ CREATE TABLE IF NOT EXISTS public.organizations (
 );
 
 -- 2. User Profiles & RBAC
-CREATE TYPE user_role AS ENUM ('victim', 'advocate', 'investigator', 'org_admin');
+DO $$
+BEGIN
+    CREATE TYPE public.user_role AS ENUM ('victim', 'advocate', 'investigator', 'org_admin');
+EXCEPTION
+    WHEN duplicate_object THEN NULL;
+END $$;
 
 CREATE TABLE IF NOT EXISTS public.profiles (
     id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
     email TEXT UNIQUE NOT NULL,
     full_name TEXT NOT NULL,
     masked_mobile TEXT NOT NULL,
-    role user_role NOT NULL DEFAULT 'victim',
+    role public.user_role NOT NULL DEFAULT 'victim',
     org_id UUID REFERENCES public.organizations(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 3. Case Records
-CREATE TYPE fraud_category AS ENUM (
-    'unauthorized_transaction',
-    'card_fraud',
-    'upi_phishing',
-    'identity_theft',
-    'loan_app_harassment',
-    'investment_scam',
-    'epfo_claim_block'
-);
+-- 3. Case Record Extensions (non-destructive extension of 001_caseops_p0.sql public.cases)
+DO $$
+BEGIN
+    CREATE TYPE public.fraud_category AS ENUM (
+        'unauthorized_transaction',
+        'card_fraud',
+        'upi_phishing',
+        'identity_theft',
+        'loan_app_harassment',
+        'investment_scam',
+        'epfo_claim_block'
+    );
+EXCEPTION
+    WHEN duplicate_object THEN NULL;
+END $$;
 
-CREATE TYPE case_status AS ENUM (
-    'draft',
-    'active',
-    'escalated_bank_pno',
-    'escalated_rbi_ombudsman',
-    'escalated_ncrp',
-    'pending_hearing',
-    'settled',
-    'closed'
-);
+DO $$
+BEGIN
+    CREATE TYPE public.case_status AS ENUM (
+        'draft',
+        'active',
+        'escalated_bank_pno',
+        'escalated_rbi_ombudsman',
+        'escalated_ncrp',
+        'pending_hearing',
+        'settled',
+        'closed'
+    );
+EXCEPTION
+    WHEN duplicate_object THEN NULL;
+END $$;
 
-CREATE TABLE IF NOT EXISTS public.cases (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    victim_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
-    assigned_helper_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
-    org_id UUID REFERENCES public.organizations(id) ON DELETE SET NULL,
-    title TEXT NOT NULL,
-    category fraud_category NOT NULL,
-    disputed_amount_inr NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
-    incident_date TIMESTAMPTZ NOT NULL,
-    status case_status NOT NULL DEFAULT 'draft',
-    bank_name TEXT NOT NULL,
-    card_last4 VARCHAR(4),
-    account_number_masked TEXT,
-    merchant_or_payee TEXT,
-    pno_interaction_id TEXT,
-    rbi_cms_complaint_number TEXT,
-    ncrp_ack_number TEXT,
-    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+ALTER TABLE public.cases
+    ADD COLUMN IF NOT EXISTS victim_id UUID REFERENCES public.profiles(id) ON DELETE RESTRICT,
+    ADD COLUMN IF NOT EXISTS assigned_helper_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+    ADD COLUMN IF NOT EXISTS org_id UUID REFERENCES public.organizations(id) ON DELETE SET NULL,
+    ADD COLUMN IF NOT EXISTS category public.fraud_category,
+    ADD COLUMN IF NOT EXISTS disputed_amount_inr NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
+    ADD COLUMN IF NOT EXISTS incident_date TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS workflow_status public.case_status NOT NULL DEFAULT 'active',
+    ADD COLUMN IF NOT EXISTS bank_name TEXT,
+    ADD COLUMN IF NOT EXISTS card_last4 VARCHAR(4),
+    ADD COLUMN IF NOT EXISTS account_number_masked TEXT,
+    ADD COLUMN IF NOT EXISTS merchant_or_payee TEXT,
+    ADD COLUMN IF NOT EXISTS pno_interaction_id TEXT,
+    ADD COLUMN IF NOT EXISTS rbi_cms_complaint_number TEXT,
+    ADD COLUMN IF NOT EXISTS ncrp_ack_number TEXT,
+    ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE INDEX IF NOT EXISTS cases_victim_id_idx ON public.cases(victim_id);
+CREATE INDEX IF NOT EXISTS cases_assigned_helper_id_idx ON public.cases(assigned_helper_id);
+CREATE INDEX IF NOT EXISTS cases_org_id_idx ON public.cases(org_id);
+
+-- Authorization helpers covering both 001_caseops_p0.sql (owner_id) and multi-tenant sharing
+CREATE OR REPLACE FUNCTION public.has_case_access(p_case_id UUID)
+RETURNS BOOLEAN
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.cases c
+        WHERE c.id = p_case_id
+          AND (select auth.uid()) IS NOT NULL
+          AND (
+              c.owner_id = (select auth.uid())
+              OR c.victim_id = (select auth.uid())
+              OR c.assigned_helper_id = (select auth.uid())
+              OR (
+                  c.org_id IS NOT NULL
+                  AND EXISTS (
+                      SELECT 1
+                      FROM public.profiles p
+                      WHERE p.id = (select auth.uid())
+                        AND p.org_id = c.org_id
+                        AND p.role IN ('advocate', 'investigator', 'org_admin')
+                  )
+              )
+          )
+    );
+$$;
+
+CREATE OR REPLACE FUNCTION public.can_write_case(p_case_id UUID)
+RETURNS BOOLEAN
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.cases c
+        WHERE c.id = p_case_id
+          AND (select auth.uid()) IS NOT NULL
+          AND (
+              c.owner_id = (select auth.uid())
+              OR c.victim_id = (select auth.uid())
+              OR c.assigned_helper_id = (select auth.uid())
+          )
+    );
+$$;
 
 -- 4. Chronological Timeline Events
 CREATE TABLE IF NOT EXISTS public.timeline_events (
@@ -85,7 +152,7 @@ CREATE TABLE IF NOT EXISTS public.timeline_events (
     description TEXT NOT NULL,
     source_type TEXT NOT NULL,
     source_reference TEXT,
-    evidence_id UUID,
+    evidence_id UUID REFERENCES public.evidence(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -122,8 +189,8 @@ CREATE TABLE IF NOT EXISTS public.escalations (
 -- 7. Immutable Audit Trail (DPDP Section 8 - Accountability)
 CREATE TABLE IF NOT EXISTS public.audit_logs (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    case_id UUID NOT NULL,
-    actor_id UUID NOT NULL,
+    case_id UUID NOT NULL REFERENCES public.cases(id) ON DELETE RESTRICT,
+    actor_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
     actor_role TEXT NOT NULL,
     action TEXT NOT NULL,
     details_sanitized TEXT NOT NULL,
@@ -131,8 +198,22 @@ CREATE TABLE IF NOT EXISTS public.audit_logs (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Strict immutability: NEVER allow UPDATE or DELETE on audit logs
+-- Strict immutability: revoke mutation grants AND enforce trigger at DB level
 REVOKE UPDATE, DELETE ON public.audit_logs FROM PUBLIC, authenticated, anon;
+
+CREATE OR REPLACE FUNCTION public.reject_audit_log_mutation()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RAISE EXCEPTION 'audit_logs are append-only' USING ERRCODE = '55000';
+END;
+$$;
+
+DROP TRIGGER IF EXISTS audit_logs_immutable ON public.audit_logs;
+CREATE TRIGGER audit_logs_immutable
+    BEFORE UPDATE OR DELETE ON public.audit_logs
+    FOR EACH ROW EXECUTE FUNCTION public.reject_audit_log_mutation();
 
 -- 8. Consent Ledger (DPDP Section 6 - Informed Consent)
 CREATE TABLE IF NOT EXISTS public.consent_records (
@@ -158,77 +239,152 @@ ALTER TABLE public.escalations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.consent_records ENABLE ROW LEVEL SECURITY;
 
--- Cases RLS
-CREATE POLICY "Users can view their own cases or assigned helper cases"
-ON public.cases FOR SELECT
+-- Organizations RLS
+DROP POLICY IF EXISTS "Org members can view their organization" ON public.organizations;
+CREATE POLICY "Org members can view their organization"
+ON public.organizations FOR SELECT TO authenticated
 USING (
-    auth.uid() = victim_id
-    OR auth.uid() = assigned_helper_id
+    EXISTS (
+        SELECT 1 FROM public.profiles p
+        WHERE p.id = (select auth.uid())
+          AND p.org_id = organizations.id
+    )
+);
+
+DROP POLICY IF EXISTS "Org admins can update their organization" ON public.organizations;
+CREATE POLICY "Org admins can update their organization"
+ON public.organizations FOR UPDATE TO authenticated
+USING (
+    EXISTS (
+        SELECT 1 FROM public.profiles p
+        WHERE p.id = (select auth.uid())
+          AND p.org_id = organizations.id
+          AND p.role = 'org_admin'
+    )
+)
+WITH CHECK (
+    EXISTS (
+        SELECT 1 FROM public.profiles p
+        WHERE p.id = (select auth.uid())
+          AND p.org_id = organizations.id
+          AND p.role = 'org_admin'
+    )
+);
+
+-- Profiles RLS
+DROP POLICY IF EXISTS "Users can view own profile or same-org members" ON public.profiles;
+CREATE POLICY "Users can view own profile or same-org members"
+ON public.profiles FOR SELECT TO authenticated
+USING (
+    id = (select auth.uid())
     OR (
-        org_id IS NOT NULL AND
-        EXISTS (
-            SELECT 1 FROM public.profiles p
-            WHERE p.id = auth.uid()
-            AND p.org_id = cases.org_id
-            AND p.role IN ('advocate', 'investigator', 'org_admin')
+        org_id IS NOT NULL
+        AND EXISTS (
+            SELECT 1 FROM public.profiles me
+            WHERE me.id = (select auth.uid())
+              AND me.org_id = profiles.org_id
         )
     )
 );
 
-CREATE POLICY "Victims can create their own cases"
-ON public.cases FOR INSERT
-WITH CHECK (auth.uid() = victim_id);
+DROP POLICY IF EXISTS "Users can create own profile" ON public.profiles;
+CREATE POLICY "Users can create own profile"
+ON public.profiles FOR INSERT TO authenticated
+WITH CHECK (id = (select auth.uid()));
 
+DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
+CREATE POLICY "Users can update own profile"
+ON public.profiles FOR UPDATE TO authenticated
+USING (id = (select auth.uid()))
+WITH CHECK (id = (select auth.uid()));
+
+-- Extended Cases RLS (supplements 001_caseops_p0.sql "case owner manages own case")
+DROP POLICY IF EXISTS "Users can view their own cases or assigned helper cases" ON public.cases;
+CREATE POLICY "Users can view their own cases or assigned helper cases"
+ON public.cases FOR SELECT TO authenticated
+USING (public.has_case_access(id));
+
+DROP POLICY IF EXISTS "Case owners and assigned advocates can update active cases" ON public.cases;
 CREATE POLICY "Case owners and assigned advocates can update active cases"
-ON public.cases FOR UPDATE
-USING (auth.uid() = victim_id OR auth.uid() = assigned_helper_id)
-WITH CHECK (auth.uid() = victim_id OR auth.uid() = assigned_helper_id);
+ON public.cases FOR UPDATE TO authenticated
+USING (public.can_write_case(id))
+WITH CHECK (public.can_write_case(id));
+
+-- Timeline Events RLS
+DROP POLICY IF EXISTS "Users can view timeline events for accessible cases" ON public.timeline_events;
+CREATE POLICY "Users can view timeline events for accessible cases"
+ON public.timeline_events FOR SELECT TO authenticated
+USING (public.has_case_access(case_id));
+
+DROP POLICY IF EXISTS "Authorized users can insert timeline events for writable cases" ON public.timeline_events;
+CREATE POLICY "Authorized users can insert timeline events for writable cases"
+ON public.timeline_events FOR INSERT TO authenticated
+WITH CHECK (public.can_write_case(case_id));
 
 -- Evidence Files RLS
+DROP POLICY IF EXISTS "Users can view evidence only for cases they have access to" ON public.evidence_files;
 CREATE POLICY "Users can view evidence only for cases they have access to"
-ON public.evidence_files FOR SELECT
-USING (
-    EXISTS (
-        SELECT 1 FROM public.cases c
-        WHERE c.id = evidence_files.case_id
-        AND (
-            c.victim_id = auth.uid()
-            OR c.assigned_helper_id = auth.uid()
-            OR (
-                c.org_id IS NOT NULL AND
-                EXISTS (
-                    SELECT 1 FROM public.profiles p
-                    WHERE p.id = auth.uid()
-                    AND p.org_id = c.org_id
-                    AND p.role IN ('advocate', 'investigator', 'org_admin')
-                )
-            )
-        )
-    )
-);
+ON public.evidence_files FOR SELECT TO authenticated
+USING (public.has_case_access(case_id));
 
+DROP POLICY IF EXISTS "Authorized users can upload evidence to their cases" ON public.evidence_files;
 CREATE POLICY "Authorized users can upload evidence to their cases"
-ON public.evidence_files FOR INSERT
+ON public.evidence_files FOR INSERT TO authenticated
 WITH CHECK (
-    auth.uid() = uploader_id AND
-    EXISTS (
-        SELECT 1 FROM public.cases c
-        WHERE c.id = evidence_files.case_id
-        AND (c.victim_id = auth.uid() OR c.assigned_helper_id = auth.uid())
-    )
+    (select auth.uid()) = uploader_id
+    AND public.can_write_case(case_id)
 );
 
--- Audit Logs RLS
+-- Escalations RLS
+DROP POLICY IF EXISTS "Users can view escalations for accessible cases" ON public.escalations;
+CREATE POLICY "Users can view escalations for accessible cases"
+ON public.escalations FOR SELECT TO authenticated
+USING (public.has_case_access(case_id));
+
+DROP POLICY IF EXISTS "Authorized users can create escalations for writable cases" ON public.escalations;
+CREATE POLICY "Authorized users can create escalations for writable cases"
+ON public.escalations FOR INSERT TO authenticated
+WITH CHECK (public.can_write_case(case_id));
+
+DROP POLICY IF EXISTS "Authorized users can update escalations for writable cases" ON public.escalations;
+CREATE POLICY "Authorized users can update escalations for writable cases"
+ON public.escalations FOR UPDATE TO authenticated
+USING (public.can_write_case(case_id))
+WITH CHECK (public.can_write_case(case_id));
+
+-- Audit Logs RLS (strict: must be actor AND have case access)
+DROP POLICY IF EXISTS "Actors can read audit logs for cases they have permission to access" ON public.audit_logs;
 CREATE POLICY "Actors can read audit logs for cases they have permission to access"
-ON public.audit_logs FOR SELECT
-USING (
-    EXISTS (
-        SELECT 1 FROM public.cases c
-        WHERE c.id = audit_logs.case_id
-        AND (c.victim_id = auth.uid() OR c.assigned_helper_id = auth.uid())
-    )
+ON public.audit_logs FOR SELECT TO authenticated
+USING (public.has_case_access(case_id));
+
+DROP POLICY IF EXISTS "Authenticated system actors can append audit logs" ON public.audit_logs;
+CREATE POLICY "Authenticated system actors can append audit logs"
+ON public.audit_logs FOR INSERT TO authenticated
+WITH CHECK (
+    (select auth.uid()) = actor_id
+    AND public.has_case_access(case_id)
 );
 
-CREATE POLICY "Authenticated system actors can append audit logs"
-ON public.audit_logs FOR INSERT
-WITH CHECK (auth.uid() = actor_id);
+-- Consent Records RLS
+DROP POLICY IF EXISTS "Users can view consent records for accessible cases" ON public.consent_records;
+CREATE POLICY "Users can view consent records for accessible cases"
+ON public.consent_records FOR SELECT TO authenticated
+USING (
+    victim_id = (select auth.uid())
+    OR public.has_case_access(case_id)
+);
+
+DROP POLICY IF EXISTS "Victims can record consent for their own cases" ON public.consent_records;
+CREATE POLICY "Victims can record consent for their own cases"
+ON public.consent_records FOR INSERT TO authenticated
+WITH CHECK (
+    victim_id = (select auth.uid())
+    AND public.can_write_case(case_id)
+);
+
+DROP POLICY IF EXISTS "Victims can revoke their own consent" ON public.consent_records;
+CREATE POLICY "Victims can revoke their own consent"
+ON public.consent_records FOR UPDATE TO authenticated
+USING (victim_id = (select auth.uid()))
+WITH CHECK (victim_id = (select auth.uid()));

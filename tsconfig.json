@@ -1,17 +1,6 @@
 {
   "include": ["client/src/**/*", "src/**/*"],
-  "exclude": [
-    "node_modules",
-    "build",
-    "dist",
-    "**/*.test.ts",
-    "client/src/pages/Home.tsx",
-    "client/src/pages/AdvancedOps.tsx",
-    "client/src/lib/cryptoVault.ts",
-    "client/src/lib/trpc.ts",
-    "client/src/components/DashboardLayout.tsx",
-    "client/src/components/DashboardLayoutSkeleton.tsx"
-  ],
+  "exclude": ["node_modules", "build", "dist", "**/*.test.ts"],
   "compilerOptions": {
     "incremental": true,
     "tsBuildInfoFile": "./node_modules/typescript/tsbuildinfo",
@@ -27,8 +16,7 @@
     "baseUrl": ".",
     "types": ["node", "vite/client"],
     "paths": {
-      "@/*": ["./client/src/*"],
-      "@shared/*": ["./shared/*"]
+      "@/*": ["./client/src/*"]
     }
   }
 }
