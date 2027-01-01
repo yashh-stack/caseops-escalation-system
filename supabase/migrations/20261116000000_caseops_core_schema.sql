@@ -92,13 +92,64 @@ CREATE INDEX IF NOT EXISTS cases_victim_id_idx ON public.cases(victim_id);
 CREATE INDEX IF NOT EXISTS cases_assigned_helper_id_idx ON public.cases(assigned_helper_id);
 CREATE INDEX IF NOT EXISTS cases_org_id_idx ON public.cases(org_id);
 
--- Authorization helpers covering both 001_caseops_p0.sql (owner_id) and multi-tenant sharing
+-- Authorization helpers covering both 001_caseops_p0.sql (owner_id) and multi-tenant sharing.
+-- SECURITY DEFINER helpers prevent recursive RLS evaluation (PostgreSQL 42P17) on public.profiles.
+CREATE OR REPLACE FUNCTION public.current_user_org_id()
+RETURNS UUID
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT p.org_id
+    FROM public.profiles p
+    WHERE p.id = (select auth.uid());
+$$;
+
+CREATE OR REPLACE FUNCTION public.current_user_role()
+RETURNS public.user_role
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT p.role
+    FROM public.profiles p
+    WHERE p.id = (select auth.uid());
+$$;
+
+CREATE OR REPLACE FUNCTION public.is_org_admin_of(p_org_id UUID)
+RETURNS BOOLEAN
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT p_org_id IS NOT NULL
+       AND EXISTS (
+           SELECT 1
+           FROM public.profiles p
+           WHERE p.id = (select auth.uid())
+             AND p.org_id = p_org_id
+             AND p.role = 'org_admin'
+       );
+$$;
+
+REVOKE ALL ON FUNCTION public.current_user_org_id() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.current_user_org_id() TO authenticated, service_role;
+
+REVOKE ALL ON FUNCTION public.current_user_role() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.current_user_role() TO authenticated, service_role;
+
+REVOKE ALL ON FUNCTION public.is_org_admin_of(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_org_admin_of(UUID) TO authenticated, service_role;
+
 CREATE OR REPLACE FUNCTION public.has_case_access(p_case_id UUID)
 RETURNS BOOLEAN
 LANGUAGE SQL
 STABLE
 SECURITY DEFINER
-SET search_path = public, auth
+SET search_path = public
 AS $$
     SELECT EXISTS (
         SELECT 1
@@ -111,13 +162,8 @@ AS $$
               OR c.assigned_helper_id = (select auth.uid())
               OR (
                   c.org_id IS NOT NULL
-                  AND EXISTS (
-                      SELECT 1
-                      FROM public.profiles p
-                      WHERE p.id = (select auth.uid())
-                        AND p.org_id = c.org_id
-                        AND p.role IN ('advocate', 'investigator', 'org_admin')
-                  )
+                  AND c.org_id = public.current_user_org_id()
+                  AND public.current_user_role() IN ('advocate', 'investigator', 'org_admin')
               )
           )
     );
@@ -243,35 +289,15 @@ ALTER TABLE public.consent_records ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Org members can view their organization" ON public.organizations;
 CREATE POLICY "Org members can view their organization"
 ON public.organizations FOR SELECT TO authenticated
-USING (
-    EXISTS (
-        SELECT 1 FROM public.profiles p
-        WHERE p.id = (select auth.uid())
-          AND p.org_id = organizations.id
-    )
-);
+USING (id = public.current_user_org_id());
 
 DROP POLICY IF EXISTS "Org admins can update their organization" ON public.organizations;
 CREATE POLICY "Org admins can update their organization"
 ON public.organizations FOR UPDATE TO authenticated
-USING (
-    EXISTS (
-        SELECT 1 FROM public.profiles p
-        WHERE p.id = (select auth.uid())
-          AND p.org_id = organizations.id
-          AND p.role = 'org_admin'
-    )
-)
-WITH CHECK (
-    EXISTS (
-        SELECT 1 FROM public.profiles p
-        WHERE p.id = (select auth.uid())
-          AND p.org_id = organizations.id
-          AND p.role = 'org_admin'
-    )
-);
+USING (public.is_org_admin_of(id))
+WITH CHECK (public.is_org_admin_of(id));
 
--- Profiles RLS
+-- Profiles RLS (uses SECURITY DEFINER helpers to avoid 42P17 recursion)
 DROP POLICY IF EXISTS "Users can view own profile or same-org members" ON public.profiles;
 CREATE POLICY "Users can view own profile or same-org members"
 ON public.profiles FOR SELECT TO authenticated
@@ -279,24 +305,52 @@ USING (
     id = (select auth.uid())
     OR (
         org_id IS NOT NULL
-        AND EXISTS (
-            SELECT 1 FROM public.profiles me
-            WHERE me.id = (select auth.uid())
-              AND me.org_id = profiles.org_id
-        )
+        AND org_id = public.current_user_org_id()
     )
 );
 
+-- Self-signup profiles are restricted to the lowest-privilege role with no org assignment.
 DROP POLICY IF EXISTS "Users can create own profile" ON public.profiles;
 CREATE POLICY "Users can create own profile"
 ON public.profiles FOR INSERT TO authenticated
-WITH CHECK (id = (select auth.uid()));
+WITH CHECK (
+    id = (select auth.uid())
+    AND role = 'victim'
+    AND org_id IS NULL
+);
 
+-- Authenticated users cannot escalate role or reassign org_id on their own profile.
 DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
 CREATE POLICY "Users can update own profile"
 ON public.profiles FOR UPDATE TO authenticated
 USING (id = (select auth.uid()))
-WITH CHECK (id = (select auth.uid()));
+WITH CHECK (
+    id = (select auth.uid())
+    AND role = public.current_user_role()
+    AND org_id IS NOT DISTINCT FROM public.current_user_org_id()
+);
+
+CREATE OR REPLACE FUNCTION public.protect_profile_privilege_columns()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+    IF current_user IN ('authenticated', 'anon') THEN
+        IF NEW.role IS DISTINCT FROM OLD.role OR NEW.org_id IS DISTINCT FROM OLD.org_id THEN
+            RAISE EXCEPTION 'Authenticated users cannot modify role or org_id'
+                USING ERRCODE = '42501';
+        END IF;
+    END IF;
+    NEW.updated_at := NOW();
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS profiles_protect_privilege_columns ON public.profiles;
+CREATE TRIGGER profiles_protect_privilege_columns
+    BEFORE UPDATE ON public.profiles
+    FOR EACH ROW EXECUTE FUNCTION public.protect_profile_privilege_columns();
 
 -- Extended Cases RLS (supplements 001_caseops_p0.sql "case owner manages own case")
 DROP POLICY IF EXISTS "Users can view their own cases or assigned helper cases" ON public.cases;
@@ -364,6 +418,7 @@ ON public.audit_logs FOR INSERT TO authenticated
 WITH CHECK (
     (select auth.uid()) = actor_id
     AND public.has_case_access(case_id)
+    AND actor_role = public.current_user_role()::text
 );
 
 -- Consent Records RLS
@@ -388,3 +443,34 @@ CREATE POLICY "Victims can revoke their own consent"
 ON public.consent_records FOR UPDATE TO authenticated
 USING (victim_id = (select auth.uid()))
 WITH CHECK (victim_id = (select auth.uid()));
+
+-- Restrict authenticated updates on consent_records to revocation (revoked_at) only.
+CREATE OR REPLACE FUNCTION public.restrict_consent_record_update()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+    IF current_user IN ('authenticated', 'anon') THEN
+        IF NEW.id IS DISTINCT FROM OLD.id
+           OR NEW.case_id IS DISTINCT FROM OLD.case_id
+           OR NEW.victim_id IS DISTINCT FROM OLD.victim_id
+           OR NEW.consent_purpose IS DISTINCT FROM OLD.consent_purpose
+           OR NEW.granted_at IS DISTINCT FROM OLD.granted_at
+           OR NEW.ip_address_masked IS DISTINCT FROM OLD.ip_address_masked THEN
+            RAISE EXCEPTION 'Only revoked_at may be updated on consent_records'
+                USING ERRCODE = '42501';
+        END IF;
+        IF OLD.revoked_at IS NOT NULL AND NEW.revoked_at IS DISTINCT FROM OLD.revoked_at THEN
+            RAISE EXCEPTION 'Revoked consent records cannot be modified'
+                USING ERRCODE = '55000';
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS consent_records_restrict_update ON public.consent_records;
+CREATE TRIGGER consent_records_restrict_update
+    BEFORE UPDATE ON public.consent_records
+    FOR EACH ROW EXECUTE FUNCTION public.restrict_consent_record_update();
